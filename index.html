@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study on Decision-Making and Performance Assessment</title>
+<style>
+  :root{
+    --ink:#1c2b2d;
+    --paper:#f7f5ef;
+    --panel:#ffffff;
+    --rule:#d8d3c4;
+    --accent:#2f5233;
+    --accent-soft:#e7ede7;
+    --warn:#8a3324;
+    --mono: "IBM Plex Mono", "Courier New", monospace;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Helvetica Neue", Arial, sans-serif;
+    line-height:1.5;
+  }
+  #app{max-width:760px;margin:0 auto;padding:28px 20px 80px;}
+  header.top{
+    display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:6px;
+  }
+  header.top .brand{font-family:var(--serif); font-size:15px; letter-spacing:.03em;}
+  header.top .clock{font-family:var(--mono); font-size:19px; font-weight:700; color:#d32f2f; min-width:70px; text-align:right;}
+  .progress-track{height:3px;background:var(--rule);margin-bottom:26px;}
+  .progress-fill{height:3px;background:var(--accent);width:0%;transition:width .3s;}
+  .section{display:none !important;}
+  .section.active{display:block !important;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+  h1.sec-title{font-family:var(--serif); font-size:26px; margin:0 0 4px;}
+  h2.part-title{font-family:var(--serif); font-size:19px; margin:26px 0 4px; color:var(--accent);}
+  p.sec-sub{color:#5a5f52; margin:0 0 18px; font-size:14px;}
+  .instructions{
+    background:var(--panel); border:1px solid var(--rule); border-left:4px solid var(--accent);
+    padding:14px 16px; font-size:14.5px; margin-bottom:22px; border-radius:2px;
+  }
+  .instructions.warn{border-left-color:var(--warn);}
+  .card{
+    background:var(--panel); border:1px solid var(--rule); border-radius:3px;
+    padding:16px 18px; margin-bottom:16px;
+  }
+  .qtext{font-size:15px; margin-bottom:10px;}
+  .frac{display:inline-block;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.15;font-size:0.92em;position:relative;top:2px;}
+  .frac .num{display:block;padding:0 3px 1px;border-bottom:1.4px solid var(--ink);}
+  .frac .den{display:block;padding:1px 3px 0;}
+  .qnum{font-family:var(--mono); color:var(--accent); font-weight:600; margin-right:6px;}
+  .opts label{
+    display:block; padding:8px 10px; margin:4px 0; border:1px solid var(--rule);
+    border-radius:2px; cursor:pointer; font-size:14.5px; transition:background .15s,border-color .15s;
+  }
+  .opts label:hover{background:var(--accent-soft);}
+  .opts input[type=radio]:checked + span, .opts input[type=checkbox]:checked + span{font-weight:600;}
+  .opts label.checked{background:var(--accent-soft); border-color:var(--accent);}
+  .opts input{margin-right:8px;}
+  .skiprow{margin-top:6px; font-size:13px; color:#666;}
+  input[type=text], input[type=number], input[type=email], textarea{
+    width:100%; padding:8px 10px; border:1px solid var(--rule); border-radius:2px;
+    font-size:14.5px; font-family:inherit; background:#fff;
+  }
+  textarea{resize:vertical;min-height:70px;}
+  table.datatable{border-collapse:collapse; margin:10px 0; font-size:13.5px;}
+  table.datatable th, table.datatable td{border:1px solid var(--rule); padding:5px 10px; text-align:center;}
+  table.datatable th{background:var(--accent-soft);}
+  .likert-row{display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-top:1px solid var(--rule); font-size:13.5px; gap:10px;}
+  .likert-row:first-of-type{border-top:none;}
+  .likert-scale{display:flex; gap:8px;}
+  .likert-scale label{display:flex; flex-direction:column; align-items:center; font-size:11px; cursor:pointer;}
+  .likert-scale input{margin-bottom:3px;}
+  .hscale{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:8px;}
+  .hscale label{display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; font-size:13px; line-height:1.25; padding:8px 4px; border:1px solid var(--rule); border-radius:6px; cursor:pointer; background:#fff;}
+  .hscale label.checked{border-color:var(--accent, #2e5e3a); background:#eef5ef; font-weight:600;}
+  .hscale input{margin:0;}
+  @media (max-width:640px){ .hscale{grid-template-columns:1fr;} .hscale label{flex-direction:row; justify-content:flex-start; text-align:left; padding:8px 10px; gap:10px;} }
+  .scale5{display:flex; justify-content:space-between; max-width:420px; margin:10px auto;}
+  .scale5 .pt{display:flex; flex-direction:column; align-items:center; font-size:11px; cursor:pointer; gap:4px; text-align:center; width:80px;}
+  .navrow{display:flex; justify-content:flex-end; gap:10px; margin-top:24px;}
+  button{
+    font-family:inherit; font-size:14.5px; padding:10px 22px; border-radius:2px; cursor:pointer;
+    border:1px solid var(--accent); background:var(--accent); color:#fff;
+  }
+  button.secondary{background:#fff; color:var(--accent);}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .flag{color:var(--warn); font-size:13px; margin-top:8px;}
+  .rowline{display:flex; gap:10px; align-items:center; margin:6px 0; font-size:14px;}
+  .rowline label{min-width:200px;}
+  .footnote{font-size:12px;color:#777;margin-top:6px;}
+  .tab-overlay{
+    position:fixed; inset:0; background:rgba(28,43,45,.94); z-index:9999;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .tab-overlay .box{
+    background:#fff; border-radius:4px; padding:32px 28px; max-width:440px; text-align:center;
+    border-top:5px solid var(--warn);
+  }
+  .tab-overlay h2{margin:0 0 12px; font-family:var(--serif); font-size:22px; color:var(--warn);}
+  .tab-overlay p{font-size:14.5px; margin:0 0 18px; color:var(--ink); line-height:1.5;}
+  table.choicetable{border-collapse:collapse; width:100%; margin:10px 0 6px; font-size:14px; background:var(--panel);}
+  table.choicetable th, table.choicetable td{border:1px solid var(--rule); padding:6px 8px; vertical-align:middle;}
+  table.choicetable th{background:var(--accent-soft); font-weight:600; text-align:left;}
+  table.choicetable td.rownum{text-align:center; font-family:var(--mono); color:var(--accent); font-weight:600; width:56px;}
+  table.choicetable td.opts{padding:4px; text-align:center; width:110px;}
+  table.choicetable .opts label{display:block; margin:0; padding:8px 6px; text-align:center;}
+  table.choicetable .opts label span{margin-left:4px;}
+  table.choicetable tr:nth-child(even) td{background:#fbfaf6;}
+  /* One-question-per-page paging inside Stage 1 / Stage 2 */
+  .qpage{display:none;}
+  .qpage.active{display:block;animation:fade .25s ease;}
+  .qcounter{font-family:var(--mono); font-size:13px; color:#5a5f52; margin:4px 0 0;}
+  .pagernav{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:24px;}
+  /* Question navigator (Stage 1 / Stage 2) */
+  .qnav{background:#fff; border:1px solid #d9d6cc; border-radius:6px; padding:12px; box-shadow:0 2px 10px rgba(0,0,0,.06); z-index:50;}
+  .qnav-title{font-weight:600; font-size:14px; margin-bottom:8px;}
+  .qnav-grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;}
+  .qnav-btn{min-width:0; width:100%; padding:7px 0; margin:0; font-size:14px; font-weight:600; border-radius:4px; border:2px solid transparent; color:#fff; cursor:pointer; box-shadow:none;}
+  .qnav-btn.un{background:#c53030;}
+  .qnav-btn.ans{background:#2b6cb0;}
+  .qnav-btn.skp{background:#8a8f87;}
+  .qnav-btn.cur{border-color:#1c2b2d; outline:2px solid #fff; outline-offset:-4px;}
+  .qnav-legend{font-size:12px; color:#5a5f52; margin-top:10px; line-height:1.7;}
+  .qnav-legend i{display:inline-block; width:11px; height:11px; border-radius:2px; vertical-align:-1px; margin-right:5px;}
+  @media (min-width:1150px){
+    .qnav{position:fixed; top:110px; left:calc(50% + 400px); width:190px;}
+  }
+  @media (max-width:1149px){
+    .qnav{position:sticky; top:0; margin:10px 0 14px;}
+    .qnav-grid{grid-template-columns:repeat(10, 1fr);}
+  }
+      /* ===== THEME OVERRIDES: light green background, dark brown headings ===== */
+  :root{
+    --paper:#e8f5e9;          /* light green page background */
+    --heading-brown:#5d4037;  /* dark brown for section headings */
+    --heading-grey:#eeeeee;   /* light grey for table column headings */
+    --heading-text:#333333;
+  }
+  html, body{ background:#e8f5e9 !important; }
+
+  /* Section names (e.g. "Section 2 · Stage 1 Assessment") */
+  h1.sec-title{
+    color:var(--heading-brown) !important;
+    background:transparent;
+    padding:0;
+  }
+
+  /* Part names (e.g. "Part A: Quantitative Reasoning") */
+  h2.part-title{
+    color:var(--heading-brown) !important;
+    background:transparent;
+    padding:0;
+  }
+
+  /* Column headings in all tables stay light grey */
+  table.datatable th,
+  table.choicetable th{
+    background:var(--heading-grey);
+    color:var(--heading-text);
+  }
+
+  /* Plain white table rows */
+  table.choicetable tr:nth-child(even) td{ background:#ffffff; }
+
+  /* Top header bar line */
+  header.top{ border-bottom-color:#5d4037; }
+
+  /* ===== ON-SCREEN CALCULATOR ===== */
+  #surveyCalculator {
+    display: none;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    width: 270px;
+    max-width: calc(100vw - 20px);
+    z-index: 5000;
+    background: #ffffff;
+    border: 1px solid #b8c8b8;
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.20);
+    padding: 12px;
+    color: #1c2b2d;
+  }
+  #surveyCalculator.visible { display: block; }
+  #calculatorHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-weight: bold;
+    color: #5d4037;
+  }
+  #calculatorHeader button {
+    padding: 3px 9px;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  #calculatorDisplay {
+    width: 100%;
+    height: 45px;
+    margin-bottom: 10px;
+    padding: 8px;
+    text-align: right;
+    font-family: "Courier New", monospace;
+    font-size: 22px;
+    background: #f7f5ef;
+    border: 1px solid #d8d3c4;
+    border-radius: 4px;
+  }
+  .calculator-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .calculator-grid button {
+    padding: 11px 0;
+    min-width: 0;
+    border-radius: 4px;
+    font-size: 17px;
+  }
+  .calculator-grid button.calc-utility {
+    background: #eeeeee;
+    color: #333333;
+    border-color: #cccccc;
+  }
+  .calculator-grid button.calc-equals {
+    background: #5d4037;
+    border-color: #5d4037;
+  }
+  #calculatorToggle {
+    display: none;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 5001;
+    padding: 12px 16px;
+    border-radius: 24px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+  }
+  #calculatorToggle.visible { display: block; }
+  @media (max-width: 480px) {
+    #surveyCalculator { right: 10px; bottom: 10px; width: 250px; }
+    #calculatorToggle { right: 10px; bottom: 10px; }
+  }
+
+</style>
+</head>
+<body>
+<noscript>
+  <div style="max-width:640px;margin:60px auto;padding:24px 26px;background:#fff;border:1px solid #d8d3c4;border-left:5px solid #8a3324;font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#1c2b2d;">
+    <b>This survey cannot run here.</b><br>
+    It needs JavaScript, which this viewer has turned off. Please open the survey link (or this file) in a web browser such as Google Chrome, Microsoft Edge, Firefox or Safari.
+  </div>
+</noscript>
+<div id="app">
+  <header class="top">
+    <div class="brand">Study on Decision-Making and Performance Assessment</div>
+    <div class="clock" id="clockDisplay"></div>
+  </header>
+  <div class="progress-track"><div class="progress-fill" id="progFill"></div></div>
+  <div id="sections"></div>
+
+  <!-- Calculator is enabled only on Stage 1 and Stage 2 assessment sections. -->
+  <button id="calculatorToggle" type="button"
+          onclick="toggleSurveyCalculator()">
+    Open Calculator
+  </button>
+  <div id="surveyCalculator" role="group" aria-label="On-screen calculator">
+    <div id="calculatorHeader">
+      <span>Calculator</span>
+      <button type="button" class="secondary"
+              onclick="toggleSurveyCalculator()"
+              aria-label="Close calculator">×</button>
+    </div>
+    <input id="calculatorDisplay" type="text" value="0" readonly
+           aria-label="Calculator display">
+    <div class="calculator-grid">
+      <button type="button" class="calc-utility" onclick="calculatorClear()">C</button>
+      <button type="button" class="calc-utility" onclick="calculatorBackspace()">⌫</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput('(')">(</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput(')')">)</button>
+      <button type="button" onclick="calculatorInput('7')">7</button>
+      <button type="button" onclick="calculatorInput('8')">8</button>
+      <button type="button" onclick="calculatorInput('9')">9</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput('/')">÷</button>
+      <button type="button" onclick="calculatorInput('4')">4</button>
+      <button type="button" onclick="calculatorInput('5')">5</button>
+      <button type="button" onclick="calculatorInput('6')">6</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput('*')">×</button>
+      <button type="button" onclick="calculatorInput('1')">1</button>
+      <button type="button" onclick="calculatorInput('2')">2</button>
+      <button type="button" onclick="calculatorInput('3')">3</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput('-')">−</button>
+      <button type="button" onclick="calculatorInput('0')">0</button>
+      <button type="button" onclick="calculatorInput('.')">.</button>
+      <button type="button" class="calc-equals" onclick="calculatorCalculate()">=</button>
+      <button type="button" class="calc-utility" onclick="calculatorInput('+')">+</button>
+    </div>
+  </div>
+</div>
+<div class="tab-overlay" id="tabWarningOverlay">
+  <div class="box">
+    <h2>You clicked outside the survey</h2>
+    <p>Leaving the survey window is not permitted. If you leave it again, the survey will close automatically and your responses will be submitted as they are.</p>
+    <p><b>Do you want to close the survey now?</b></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+      <button onclick="dismissTabWarning()">No, continue the survey</button>
+      <button class="secondary" onclick="closeSurveyByChoice()">Yes, close the survey</button>
+    </div>
+  </div>
+</div>
+<div class="tab-overlay" id="leaveConfirmOverlay">
+  <div class="box">
+    <h2>Do you want to leave the survey?</h2>
+    <p id="leaveConfirmText"></p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
+      <button onclick="leaveConfirmNo()">No, stay on the survey</button>
+      <button class="secondary" onclick="leaveConfirmYes()">Yes, leave</button>
+    </div>
+  </div>
+</div>
+<div class="tab-overlay" id="tabLockOverlay">
+  <div class="box">
+    <h2 id="tabLockTitle">Survey Closed</h2>
+    <p id="tabLockText">Your survey has been closed because you switched tabs or windows after being warned. Please notify the study administrator.</p>
+  </div>
+</div>
+<div class="tab-overlay" id="emailBlockedOverlay">
+  <div class="box">
+    <h2>Survey Not Available</h2>
+    <p>This email address was used in a previous attempt that was closed for switching tabs. You cannot retake the survey with this email on this browser. Please contact the study administrator if you believe this is an error.</p>
+  </div>
+</div>
+<div class="tab-overlay" id="resumeOverlay">
+  <div class="box">
+    <h2>Resume Your Survey?</h2>
+    <p>We found saved progress for this email from an earlier session on this browser. Click below to resume where you left off.</p>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button onclick="resumeSavedProgress()">Resume where I left off</button>
+    </div>
+  </div>
+</div>
+<div class="tab-overlay" id="consentDeclinedOverlay">
+  <div class="box">
+    <h2>Thank You</h2>
+    <p>You have chosen not to take part in this study. No responses have been recorded. You may now close this window.</p>
+  </div>
+</div>
+<div class="tab-overlay" id="alreadyCompletedOverlay">
+  <div class="box">
+    <h2>Survey Already Completed</h2>
+    <p>Our records show this email has already completed the survey on this browser. Each participant may only complete the study once. Please contact the study administrator if you believe this is an error.</p>
+  </div>
+</div>
+<div class="tab-overlay" id="screenshotWarningOverlay">
+  <div class="box">
+    <h2>Screenshot Attempt Detected</h2>
+    <p>Taking a screenshot of this survey is not permitted. This attempt has been logged. If you attempt this again, your survey will be automatically closed and your responses submitted as-is.</p>
+    <button onclick="dismissScreenshotWarning()">I understand &mdash; Continue</button>
+  </div>
+</div>
+<div class="tab-overlay" id="screenshotLockOverlay">
+  <div class="box">
+    <h2>Survey Closed</h2>
+    <p>Your survey has been closed because you attempted to take a screenshot after being warned. Please notify the study administrator.</p>
+  </div>
+</div>
+<div class="tab-overlay" id="resumeLimitOverlay">
+  <div class="box">
+    <h2>Survey Closed</h2>
+    <p>This survey can only be resumed once. It has already been resumed from an earlier interrupted session with this email, so it cannot be continued again. Please contact the study administrator if you believe this is an error.</p>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   STATE + RANDOMIZATION
+===================================================================== */
+function shuffledCopy(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+const R = {
+  pid: 'P' + Math.floor(Math.random()*900000+100000),
+  condition: [1,2,3][Math.floor(Math.random()*3)],
+  startedAt: new Date().toISOString(),
+  // A fresh random question order for each stage, drawn independently for every participant.
+  orderStage1: shuffledCopy(Array.from({length:10},(_,k)=>'S1Q'+(k+1))),
+  orderStage2: shuffledCopy(Array.from({length:10},(_,k)=>'S2Q'+(k+1))),
+  orderStage3: shuffledCopy(Array.from({length:10},(_,k)=>'S2Q'+(k+1))),  // confidence-task screen order
+  // Order of the two middle blocks, 50/50: 'B2-B3' = assessment test first, 'B3-B2' = penalty test first.
+  blockOrder: Math.random() < 0.5 ? 'B2-B3' : 'B3-B2',
+  // The one Stage 2 question used for the confidence (robot) task.
+  stage3PaidQuestion: 'S2Q' + (1 + Math.floor(Math.random()*10)),
+  // Task B: which set of six lotteries comes first, 50/50: 'B-F' = base stakes first, 'F-B' = four times the stakes first.
+  taskBStakeOrder: Math.random() < 0.5 ? 'B-F' : 'F-B'
+};
+const answers = { meta: R, participant:{name:null,email:null}, demographics:{}, background:{},
+                   stage1:{}, taskA:{}, taskB:{}, taskC:{}, comprehensionCheck:{},
+                   stage2:{}, confidence:{}, confidenceStage2:{}, stage3:{}, gambleTask:{}, postSurvey:{}, resumeCount: 0 };
+
+/* =====================================================================
+   TAB-SWITCH GUARD
+   Warns on the first attempt to leave the tab/window; closes the survey
+   (locks the UI and stops the timer) on any subsequent attempt.
+===================================================================== */
+let tabSwitchCount = 0;
+let surveyLocked = false;
+answers.tabSwitchEvents = [];
+answers.terminatedDueToTabSwitch = false;
+
+let lastAwayEventAt = 0;
+// A participant may resume an interrupted survey up to this many times (participant-facing text still says "once").
+const MAX_RESUMES = 2;
+// Only the page actually being hidden (another tab, another app on top, home screen) for at
+// least AWAY_GRACE_MS counts as leaving. Losing focus while the page stays visible (a laptop or
+// phone notification, an OS pop-up or dialog) is only logged in answers.focusLossEvents.
+const AWAY_GRACE_MS = 2000;
+let hiddenSince = null, hiddenTimer = null;
+answers.focusLossEvents = answers.focusLossEvents || [];
+
+/* ---- SCREEN GUARD: keep the screen awake, and don't treat a locked screen as leaving ----
+   (1) Screen Wake Lock: while the survey is open and visible, the device's screen is kept on,
+       so it does not dim or auto-lock while the participant works on paper. The browser drops
+       the lock whenever the page is hidden, so it is requested again each time she comes back.
+   (2) Lock detection is switched off: it needed a browser permission pop-up, and the pop-up itself
+       took focus from the page and was counted as leaving the survey.
+   answers.screenGuard records what was available on her device. */
+answers.screenGuard = { wakeLock: 'not started', lockDetection: 'not started' };
+answers.screenLockEvents = [];
+let wakeLockSentinel = null, screenGuardStarted = false;
+let idleDetector = null, lockDetectionOn = false, screenLockedDuringAway = false;
+let awayPending = null;   // set while a possible tab switch is waiting to be judged (lock detection on)
+async function requestWakeLock(){
+  if(!('wakeLock' in navigator)){ answers.screenGuard.wakeLock = 'unsupported'; return; }
+  if(wakeLockSentinel || document.visibilityState !== 'visible' || !surveyInProgress()) return;
+  try{
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    answers.screenGuard.wakeLock = 'active';
+    wakeLockSentinel.addEventListener('release', ()=>{ wakeLockSentinel = null; });
+  }catch(e){ answers.screenGuard.wakeLock = 'failed'; }
+}
+function releaseWakeLock(){ try{ if(wakeLockSentinel) wakeLockSentinel.release(); }catch(e){} wakeLockSentinel = null; }
+// Called from the click that confirms the participant's name/email (new start or resume).
+window.startScreenGuard = function(){
+  if(screenGuardStarted) return; screenGuardStarted = true;
+  // Lock detection is not used: its browser permission pop-up took focus away from the page,
+  // which the tab-switch guard counted as leaving the survey. Only the wake lock (no pop-up) is used.
+  answers.screenGuard.lockDetection = 'not used';
+  requestWakeLock();
+};
+// When she comes back (page visible again and focused), decide whether the absence counts.
+function handleReturn(){
+  if(document.visibilityState === 'visible') requestWakeLock();
+  if(!awayPending || document.visibilityState !== 'visible') return;
+  const pend = awayPending;
+  setTimeout(()=>{                       // give a queued 'locked' event time to arrive
+    if(awayPending !== pend) return;
+    awayPending = null;
+    const locked = screenLockedDuringAway || (idleDetector && idleDetector.screenState === 'locked');
+    screenLockedDuringAway = false;
+    if(locked){
+      answers.screenLockEvents.push({ awayAt: pend.at, backAt: new Date().toISOString() });
+      if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+    } else {
+      countTabSwitch(pend.at);
+    }
+  }, 800);
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) handleReturn(); });
+window.addEventListener('focus', handleReturn);
+
+function handleTabHidden(){
+  if(surveyLocked) return;
+  // Once the participant has reached the final "End of Survey" slide (their
+  // answers are already submitted and completedAt is set), tab/window
+  // switches no longer matter for data integrity, so stop guarding.
+  if(answers.completedAt) return;
+  // Not guarded until the participant has entered and confirmed their name and email
+  // (information sheet, instructions and Participant Details pages are free to leave).
+  if(!(answers.participant && answers.participant.email)) return;
+  const now = Date.now();
+  // A real tab switch fires both 'visibilitychange' and window 'blur' at
+  // once; debounce so that single action isn't counted as two violations.
+  if(now - lastAwayEventAt < 500) return;
+  lastAwayEventAt = now;
+  // With lock detection on, wait until she is back to decide whether this was a locked screen.
+  if(lockDetectionOn){
+    if(!awayPending){ awayPending = { at: new Date().toISOString() }; screenLockedDuringAway = (idleDetector && idleDetector.screenState === 'locked'); }
+    return;
+  }
+  countTabSwitch(new Date().toISOString());
+}
+function countTabSwitch(atIso){
+  if(surveyLocked || answers.completedAt) return;
+  tabSwitchCount++;
+  answers.tabSwitchEvents.push({ count: tabSwitchCount, at: atIso });
+  if(tabSwitchCount === 1){
+    document.getElementById('tabWarningOverlay').style.display = 'flex';
+  } else {
+    lockSurveyForTabSwitch();
+  }
+}
+// Refresh / close: ask the browser to show its own "Leave site?" confirmation while the survey is in progress
+// (after the email is confirmed, before completion, and not after the survey was closed for tab switching).
+// Browsers show their own fixed wording in this dialog; a page cannot supply custom text.
+/* ---- "Do you want to leave?" Yes/No warning for the refresh keys (F5, Ctrl+R, Cmd+R) ----
+   "No" keeps her on the survey; "Yes" reloads the page. (Clicking outside the survey is handled by the
+   tab-switch guard, which asks whether she wants to close the survey.)
+   Each warning and choice is recorded in answers.leaveWarnings. */
+answers.leaveWarnings = [];
+let leaveConfirmKind = null, leaveConfirmAction = null, lastLeavePromptAt = 0, allowUnload = false;
+function surveyInProgress(){ return !!(answers.participant && answers.participant.email && !answers.completedAt && !surveyLocked); }
+function showLeaveConfirm(kind, onYes){
+  if(!surveyInProgress()) return false;
+  if(document.getElementById('leaveConfirmOverlay').style.display === 'flex') return true;
+  const resumeLeft = ((answers.resumeCount||0) < MAX_RESUMES);
+  document.getElementById('leaveConfirmText').innerHTML =
+    (kind === 'refresh'
+      ? 'You are about to refresh the page, which closes the survey. '
+      : 'It looks like you are about to leave this page. ')
+    + 'Switching to another tab or window is not permitted: the first time you get a warning, and the second time the survey closes and your responses are submitted as they are. '
+    + (resumeLeft
+      ? 'If you close or refresh this tab, you can resume only once, by entering your email again.'
+      : 'You have already used your one resume, so if you close or refresh this tab you will not be able to continue.');
+  leaveConfirmKind = kind; leaveConfirmAction = onYes || null;
+  document.getElementById('leaveConfirmOverlay').style.display = 'flex';
+  return true;
+}
+window.leaveConfirmNo = function(){
+  document.getElementById('leaveConfirmOverlay').style.display = 'none';
+  answers.leaveWarnings.push({ kind: leaveConfirmKind, choice: 'stay', at: new Date().toISOString() });
+  lastLeavePromptAt = Date.now();
+  if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+};
+window.leaveConfirmYes = function(){
+  document.getElementById('leaveConfirmOverlay').style.display = 'none';
+  answers.leaveWarnings.push({ kind: leaveConfirmKind, choice: 'leave', at: new Date().toISOString() });
+  lastLeavePromptAt = Date.now();
+  if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+  if(leaveConfirmAction) leaveConfirmAction();
+};
+// Refresh keys: show the Yes/No warning instead of reloading straight away.
+document.addEventListener('keydown', function(e){
+  const k = (e.key || '').toLowerCase();
+  const isRefresh = k === 'f5' || ((e.ctrlKey || e.metaKey) && k === 'r');
+  if(isRefresh && surveyInProgress()){
+    e.preventDefault();
+    showLeaveConfirm('refresh', function(){ allowUnload = true; location.reload(); });
+  }
+});
+
+window.addEventListener('beforeunload', function(e){
+  const inProgress = answers.participant && answers.participant.email && !answers.completedAt && !surveyLocked;
+  if(!inProgress || allowUnload) return;
+  e.preventDefault();
+  e.returnValue = '';
+  return '';
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){
+    hiddenSince = Date.now();
+    clearTimeout(hiddenTimer);
+    hiddenTimer = setTimeout(()=>{ if(document.hidden && hiddenSince){ hiddenSince = null; handleTabHidden(); } }, AWAY_GRACE_MS);
+  } else {
+    clearTimeout(hiddenTimer);
+    // timers can be frozen while hidden (phones), so also judge the length of the absence on return
+    if(hiddenSince && Date.now() - hiddenSince >= AWAY_GRACE_MS){ hiddenSince = null; handleTabHidden(); }
+    hiddenSince = null;
+  }
+});
+// visibilitychange alone misses the case where the participant switches to
+// another application (e.g. opening a file, alt-tabbing) while the browser
+// window stays open in the background rather than being minimized/covered
+// as a backgrounded tab. window 'blur' fires whenever OS focus leaves this
+// window entirely, so it catches that gap.
+window.addEventListener('blur', function(){
+  // Not counted as leaving: notifications and OS pop-ups take focus without hiding the page.
+  if(surveyInProgress()){ (answers.focusLossEvents = answers.focusLossEvents || []).push({ at: new Date().toISOString() }); }
+});
+// First click outside the survey: "No, continue the survey" / "Yes, close the survey".
+window.dismissTabWarning = function(){
+  document.getElementById('tabWarningOverlay').style.display = 'none';
+  const ev = answers.tabSwitchEvents[answers.tabSwitchEvents.length-1]; if(ev) ev.choice = 'continue';
+};
+window.closeSurveyByChoice = function(){
+  const ev = answers.tabSwitchEvents[answers.tabSwitchEvents.length-1]; if(ev) ev.choice = 'close';
+  answers.closedByParticipant = true;
+  lockSurveyForTabSwitch();
+  document.getElementById('tabLockText').textContent = 'You chose to close the survey. Your responses so far have been submitted. Please notify the study administrator.';
+};
+
+/* =====================================================================
+   SCREENSHOT (PRINT SCREEN) DETECTION
+   Best-effort only: catches the Print Screen key on Windows. Cannot
+   detect Snipping Tool / Win+Shift+S, Mac screenshot shortcuts, phone
+   screenshots, or a second device photographing the screen. Mirrors the
+   tab-switch guard: warns on the first attempt, closes the survey on
+   any subsequent attempt.
+===================================================================== */
+answers.screenshotAttempts = [];
+answers.terminatedDueToScreenshot = false;
+let screenshotAttemptCount = 0;
+function handlePrintScreenAttempt(){
+  if(surveyLocked) return;
+  screenshotAttemptCount++;
+  answers.screenshotAttempts.push({ count: screenshotAttemptCount, at: new Date().toISOString() });
+  if(screenshotAttemptCount === 1){
+    document.getElementById('screenshotWarningOverlay').style.display = 'flex';
+    syncToGoogleSheet();
+  } else {
+    lockSurveyForScreenshot();
+  }
+}
+document.addEventListener('keyup', function(e){
+  if(e.key === 'PrintScreen' || e.keyCode === 44){ handlePrintScreenAttempt(); }
+});
+document.addEventListener('keydown', function(e){
+  if(e.key === 'PrintScreen' || e.keyCode === 44){ handlePrintScreenAttempt(); }
+});
+window.dismissScreenshotWarning = function(){
+  document.getElementById('screenshotWarningOverlay').style.display = 'none';
+};
+function lockSurveyForScreenshot(){
+  surveyLocked = true;
+  stopTimer(); qlogCloseAll('survey closed');
+  document.getElementById('screenshotWarningOverlay').style.display = 'none';
+  document.getElementById('screenshotLockOverlay').style.display = 'flex';
+  answers.terminatedDueToScreenshot = true;
+  answers.terminatedAt = new Date().toISOString();
+  if(currentParticipantEmail){ addEmailToBlocklist(currentParticipantEmail); }
+  syncToGoogleSheet();
+}
+function lockSurveyForTabSwitch(){
+  surveyLocked = true;
+  releaseWakeLock();
+  stopTimer(); qlogCloseAll('survey closed');
+  document.getElementById('tabWarningOverlay').style.display = 'none';
+  document.getElementById('tabLockOverlay').style.display = 'flex';
+  answers.terminatedDueToTabSwitch = true;
+  answers.terminatedAt = new Date().toISOString();
+  if(currentParticipantEmail){ addEmailToBlocklist(currentParticipantEmail); }
+  syncToGoogleSheet();
+}
+
+/* =====================================================================
+   GOOGLE SHEET SYNC (optional)
+   Paste the Web App URL from your Apps Script deployment into
+   GOOGLE_SHEET_WEBAPP_URL below and every checkpoint (plus the final
+   submission and any tab-switch termination) will also be sent to a
+   Google Sheet, in addition to the local autosave. Leave it blank
+   ('') to disable this and rely on local storage only.
+===================================================================== */
+const GOOGLE_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwGUzeSOm_SmUmWTeYS-QhEA_s3WkkL61ke4SEkIZzIIq2EHzKHcf-hOHazDe6u6baZ/exec';
+function syncToGoogleSheet(){
+  if(!GOOGLE_SHEET_WEBAPP_URL || !currentParticipantEmail) return;
+  try{
+    const payload = Object.assign({}, answers, {
+      _flowIndex: (typeof flowIndex !== 'undefined') ? flowIndex : null,
+      _syncedAt: new Date().toISOString()
+    });
+    fetch(GOOGLE_SHEET_WEBAPP_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).catch(function(){ /* silent - network issues shouldn't block the survey */ });
+  }catch(e){ /* ignore */ }
+}
+
+/* =====================================================================
+   EMAIL BLOCKLIST (browser-local)
+   Tracks the email entered in Participant Details. If the survey is
+   closed due to tab-switching, that email is stored in this browser's
+   localStorage. This only blocks retries from the SAME browser/device,
+   since this page has no backend/server to check against.
+===================================================================== */
+const TAB_BLOCK_STORAGE_KEY = 'surveyTabSwitchBlocklist_v1';
+let currentParticipantEmail = null;
+
+function getBlocklist(){
+  try {
+    const raw = localStorage.getItem(TAB_BLOCK_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){ return []; }
+}
+function isEmailBlocked(email){
+  return getBlocklist().indexOf(email) !== -1;
+}
+function addEmailToBlocklist(email){
+  if(!email) return;
+  try {
+    const list = getBlocklist();
+    if(list.indexOf(email) === -1){
+      list.push(email);
+      localStorage.setItem(TAB_BLOCK_STORAGE_KEY, JSON.stringify(list));
+    }
+  } catch(e){ /* localStorage unavailable */ }
+}
+document.addEventListener('input', function(e){
+  if(e.target && e.target.id === 'pEmail'){
+    const v = e.target.value.trim().toLowerCase();
+    currentParticipantEmail = v || null;
+  }
+});
+
+/* =====================================================================
+   PROGRESS AUTOSAVE (browser-local)
+   Every time the participant moves to a new section, a full snapshot
+   (randomisation, all answers so far, and the current section index)
+   is saved to this browser's localStorage under their email. If they
+   refresh the page or reopen it and re-enter the same email, they are
+   offered the chance to resume from that snapshot instead of starting
+   over.
+===================================================================== */
+const PROGRESS_STORAGE_KEY = 'surveyProgress_v1';
+let pendingResume = null;
+
+function getAllProgress(){
+  try {
+    const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch(e){ return {}; }
+}
+function getProgressFor(email){
+  const all = getAllProgress();
+  return all[email] || null;
+}
+/* ---- In-section progress ("draft") so a resume lands on the exact page ----
+   Records, for the section currently on screen: which question page is open,
+   every choice/entry made so far, and when the section timer ends. */
+function inputKey(el, sec){
+  if(el.id) return '#'+el.id;
+  const same = Array.from(sec.querySelectorAll(`input[name="${el.name}"]`));
+  return el.name + '@' + same.indexOf(el);
+}
+function collectDraft(){
+  const sec = document.getElementById('sec_'+flowIndex);
+  if(!sec) return null;
+  const checked = [], values = {};
+  sec.querySelectorAll('input').forEach(el=>{
+    if(el.disabled) return;
+    if(el.type === 'radio' || el.type === 'checkbox'){ if(el.checked) checked.push({ key: inputKey(el, sec), type: el.type }); }
+    else if(el.value !== '') values[inputKey(el, sec)] = el.value;
+  });
+  return { flowIndex: flowIndex, pages: Object.assign({}, stagePageIndex), checked: checked, values: values, timerDeadline: timerDeadline };
+}
+function findInput(sec, key){
+  if(key[0] === '#') return sec.querySelector('#'+CSS.escape(key.slice(1)));
+  const at = key.lastIndexOf('@');
+  return sec.querySelectorAll(`input[name="${key.slice(0,at)}"]`)[Number(key.slice(at+1))] || null;
+}
+function restoreDraft(draft){
+  if(!draft || draft.flowIndex !== flowIndex) return;
+  const sec = document.getElementById('sec_'+flowIndex);
+  if(!sec) return;
+  // Replay choices as clicks so every handler (colours, question box, auto-fill) runs as normal.
+  // Answers first, then checkboxes (e.g. "Skip this question").
+  const order = (draft.checked||[]).filter(c=>c.type==='radio').concat((draft.checked||[]).filter(c=>c.type==='checkbox'));
+  order.forEach(c=>{ const el = findInput(sec, c.key); if(el && !el.checked && !el.disabled) el.click(); });
+  Object.keys(draft.values||{}).forEach(k=>{
+    const el = findInput(sec, k);
+    if(el && !el.disabled){ el.value = draft.values[k]; el.dispatchEvent(new Event('input', {bubbles:true})); }
+  });
+  Object.keys(draft.pages||{}).forEach(st=>{
+    if(sec.querySelector(`.qpage[data-stage="${st}"]`)) showStagePage(st, draft.pages[st]);
+  });
+}
+// Save in-section progress whenever anything is answered or typed.
+let draftSaveTimer = null;
+// (Only once the participant's email has been confirmed, so half-typed emails are never stored.)
+function emailConfirmed(){ return !!(answers.participant && answers.participant.email); }
+function queueDraftSave(){ if(!emailConfirmed()) return; clearTimeout(draftSaveTimer); draftSaveTimer = setTimeout(saveProgressSnapshot, 300); }
+document.addEventListener('change', queueDraftSave);
+document.addEventListener('input', queueDraftSave);
+window.addEventListener('pagehide', ()=>{ if(emailConfirmed()) saveProgressSnapshot(); });
+
+function saveProgressSnapshot(){
+  if(!currentParticipantEmail) return;
+  try{
+    const all = getAllProgress();
+    all[currentParticipantEmail] = {
+      R: { pid: R.pid, condition: R.condition, startedAt: R.startedAt, orderStage1: R.orderStage1, orderStage2: R.orderStage2, orderStage3: R.orderStage3, blockOrder: R.blockOrder, stage3PaidQuestion: R.stage3PaidQuestion, taskBStakeOrder: R.taskBStakeOrder },
+      answers: answers,
+      flowIndex: flowIndex,
+      draft: collectDraft(),
+      savedAt: new Date().toISOString(),
+      completed: !!answers.completedAt
+    };
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(all));
+  }catch(e){ /* storage unavailable or full - progress just won't persist */ }
+}
+function clearProgressFor(email){
+  try{
+    const all = getAllProgress();
+    delete all[email];
+    localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(all));
+  }catch(e){}
+}
+
+/* =====================================================================
+   TIMER UTILITY
+===================================================================== */
+let timerInterval = null;
+let timerDeadline = null;   // epoch ms when the running section timer ends (saved for resume)
+function startTimer(seconds, onTick, onExpire){
+  clearInterval(timerInterval);
+  timerDeadline = Date.now() + seconds*1000;
+  const left = ()=>Math.max(0, Math.ceil((timerDeadline - Date.now())/1000));
+  document.getElementById('clockDisplay').textContent = 'Time left ' + fmtTime(left());
+  timerInterval = setInterval(()=>{
+    const remaining = left();
+    document.getElementById('clockDisplay').textContent = 'Time left ' + fmtTime(remaining);
+    if(onTick) onTick(remaining);
+    if(remaining<=0){ clearInterval(timerInterval); timerDeadline = null; if(onExpire) onExpire(); }
+  },1000);
+}
+function stopTimer(){ clearInterval(timerInterval); timerDeadline = null; document.getElementById('clockDisplay').textContent=''; }
+function fmtTime(s){ if(s<0) s=0; const m=Math.floor(s/60), sec=s%60; return m+':'+String(sec).padStart(2,'0'); }
+
+/* =====================================================================
+   RENDER ENGINE
+===================================================================== */
+const flow = [];
+let flowIndex = 0;
+const root = document.getElementById('sections');
+
+
+function renderMCQBlock(qArray, opts){
+  opts = opts || {};
+  let html = '';
+  qArray.forEach((q,i)=>{
+    html += `<div class="card" data-qid="${q.id}">
+      <div class="qtext"><span class="qnum">Q${q.num}</span>${q.html?q.html:q.text}</div>
+      <div class="opts">`;
+    const letters=['A','B','C','D'];
+    q.opts.forEach((o,oi)=>{
+      html += `<label><input type="radio" name="${q.id}" value="${oi}" onchange="selectOpt('${q.id}',${oi})"><span>${letters[oi]}. ${o}</span></label>`;
+    });
+    html += `</div>`;
+    if(opts.allowSkip){
+      html += `<div class="skiprow"><label><input type="checkbox" id="skip_${q.id}" onchange="toggleSkip('${q.id}')"> Skip this question</label></div>`;
+    }
+    html += `</div>`;
+  });
+  return html;
+}
+/* =====================================================================
+   QUESTION-LEVEL PROCESS DATA (researcher only; nothing is shown to participants)
+   For every question in the two assessment tests (stage1, stage2) and the Review Task (stage3):
+   - each visit to the question's page: when it opened and closed, seconds spent, and how she left
+     (next / previous / jump via the question box / submit / timeout / left survey / survey closed);
+   - each answer event (option chosen, Skip ticked or unticked; in the Review Task also each confidence entry),
+     with its time in seconds from the start of that test.
+   Stored in answers.timing.<stage>; per-question summaries are added when the test ends.
+===================================================================== */
+const QLOG_STAGES = ['stage1','stage2','stage3'];
+const qlogRunning = {};
+const LETTERS4 = ['A','B','C','D'];
+function qlogRoot(stage){
+  answers.timing = answers.timing || {};
+  answers.timing[stage] = answers.timing[stage] || { questions:{} };
+  return answers.timing[stage];
+}
+function qlogBaseId(qid){ return String(qid).replace(/_s3$/,''); }
+function qlogSec(stage, ms){ const r = qlogRoot(stage); return Math.round(((ms||Date.now()) - r.startMs)/100)/10; }
+function qlogQ(stage, qid){
+  const r = qlogRoot(stage); const id = qlogBaseId(qid);
+  r.questions[id] = r.questions[id] || { visitLog:[], answerLog:[] };
+  return r.questions[id];
+}
+function qlogActivePageQid(stage){
+  const page = document.querySelector(`.qpage.active[data-stage="${stage}"]`);
+  const card = page && page.querySelector('.card[data-qid]');
+  return card ? card.dataset.qid : null;
+}
+function qlogOpenVisit(stage, qid, how){
+  if(!qid) return;
+  const r = qlogRoot(stage);
+  r.open = { qid: qlogBaseId(qid), startMs: Date.now(), how: how };
+}
+function qlogCloseVisit(stage, leftVia, endMs){
+  const r = qlogRoot(stage);
+  if(!r.open) return;
+  const end = endMs || Date.now();
+  qlogQ(stage, r.open.qid).visitLog.push({
+    from: qlogSec(stage, r.open.startMs), to: qlogSec(stage, end),
+    seconds: Math.round((end - r.open.startMs)/100)/10, arrivedVia: r.open.how, leftVia: leftVia
+  });
+  r.open = null;
+}
+// Called when a test's clock starts (also when it restarts after a resume).
+function qlogStart(stage){
+  const r = qlogRoot(stage);
+  if(!r.startMs){ r.startMs = Date.now(); r.startedAt = new Date().toISOString(); }
+  qlogRunning[stage] = true;
+  qlogOpenVisit(stage, qlogActivePageQid(stage), r.resumedOnce ? 'resume' : 'start');
+}
+// Called when a test ends (submit or timeout); closes the open visit and writes per-question summaries.
+function qlogStop(stage, how){
+  if(!qlogRunning[stage]) return;
+  qlogCloseVisit(stage, how);
+  qlogRunning[stage] = false;
+  const r = qlogRoot(stage);
+  r.endedAt = new Date().toISOString(); r.endedVia = how;
+  const ordered = {};
+  (stage === 'stage1' ? STAGE1_QUESTIONS : STAGE2_QUESTIONS).forEach(qq=>{
+    const q = r.questions[qq.id] || { visitLog:[], answerLog:[] };
+    const ans = q.answerLog.filter(e=>e.type==='answer' || e.type==='skip');
+    let changes = 0;
+    for(let k=1;k<ans.length;k++){ if(ans[k].value !== ans[k-1].value) changes++; }
+    q.visits = q.visitLog.length;
+    q.totalSeconds = Math.round(q.visitLog.reduce((a,v)=>a+v.seconds,0)*10)/10;
+    q.firstVisitSecond = q.visitLog.length ? q.visitLog[0].from : null;
+    q.firstAnswer = ans.length ? ans[0].value : null;
+    q.firstAnswerSecond = ans.length ? ans[0].t : null;
+    q.answerChanges = changes;
+    q.lastAnswerBeforeLock = ans.length ? ans[ans.length-1].value : null;
+    q.answerSequence = ans.map(e=>`${e.value}@${e.t}s`).join(' > ');
+    const conf = q.answerLog.filter(e=>e.type==='confidence');
+    if(conf.length){ q.confidenceSequence = conf.map(e=>`${e.value}@${e.t}s`).join(' > '); q.confidenceChanges = conf.length-1; }
+    // Same field order for every question: summaries first, full logs last.
+    const out = {};
+    ['visits','totalSeconds','firstVisitSecond','firstAnswer','firstAnswerSecond','answerChanges','lastAnswerBeforeLock','answerSequence','confidenceSequence','confidenceChanges']
+      .forEach(k=>{ if(k in q) out[k] = q[k]; });
+    out.visitLog = q.visitLog; out.answerLog = q.answerLog;
+    ordered[qq.id] = out;
+  });
+  r.questions = ordered;
+}
+// Page change inside a running test: close the visit to the old question and open one on the new question.
+function qlogPageChange(stage, oldIdx, newIdx){
+  if(!qlogRunning[stage]) return;
+  const r = qlogRoot(stage);
+  const newQid = qlogActivePageQid(stage);
+  if(r.open && newQid && qlogBaseId(newQid) === r.open.qid) return;
+  const how = newIdx === oldIdx+1 ? 'next' : (newIdx === oldIdx-1 ? 'previous' : 'jump');
+  qlogCloseVisit(stage, how);
+  qlogOpenVisit(stage, newQid, how);
+}
+function qlogStageOfQid(qid){
+  if(/^S1Q/.test(qid)) return 'stage1';
+  if(/_s3$/.test(qid)) return 'stage3';
+  if(/^S2Q/.test(qid)) return 'stage2';
+  return null;
+}
+function qlogEvent(qid, type, value){
+  const stage = qlogStageOfQid(qid);
+  if(!stage || !qlogRunning[stage]) return;
+  qlogQ(stage, qid).answerLog.push({ t: qlogSec(stage), type: type, value: value, at: new Date().toISOString() });
+}
+// Confidence entries in the Review Task (logged when the field is changed and left).
+document.addEventListener('change', function(e){
+  const el = e.target;
+  if(el && el.id && el.id.indexOf('s3conf_') === 0) qlogEvent(el.id.slice(7) + '_s3', 'confidence', el.value);
+});
+// If the survey is closed (tab switch / screenshot), close any open visit.
+function qlogCloseAll(how){ QLOG_STAGES.forEach(s=>{ if(qlogRunning[s]) qlogStop(s, how); }); }
+
+/* ---------- ONE QUESTION PER PAGE ----------
+   Renders each question on its own
+   page inside the same section. Only the visible page changes; the section,
+   timer, autosave and answer collection work exactly as before.
+   Set ALLOW_BACK_NAVIGATION = false to remove the "Previous" button. */
+const ALLOW_BACK_NAVIGATION = true;
+const stagePageIndex = {};
+function renderQNav(stageKey, qArray, withSkip){
+  return `<aside class="qnav" data-stage="${stageKey}">
+    <div class="qnav-title">Questions</div>
+    <div class="qnav-grid">${qArray.map((q,i)=>`<button type="button" class="qnav-btn un${i===0?' cur':''}" data-navqid="${q.id}" data-page="${i}" onclick="showStagePage('${stageKey}',${i})" title="Go to question ${i+1}">${i+1}</button>`).join('')}</div>
+    <div class="qnav-legend"><i style="background:#2b6cb0"></i>Answered<br><i style="background:#c53030"></i>Not attempted${withSkip?'<br><i style="background:#8a8f87"></i>Skipped':''}<br>Click a number to go to that question.</div>
+  </aside>`;
+}
+function updateQNav(){
+  document.querySelectorAll('.qnav').forEach(nav=>{
+    const stageKey = nav.dataset.stage;
+    const cur = stagePageIndex[stageKey] || 0;
+    nav.querySelectorAll('.qnav-btn').forEach(btn=>{
+      const card = document.querySelector(`.card[data-qid="${btn.dataset.navqid}"]`);
+      const answered = card && card.dataset.answered !== undefined && card.dataset.answered !== '';
+      const skipped = card && card.dataset.skipped === '1';
+      btn.classList.remove('ans','un','skp','cur');
+      btn.classList.add(answered ? 'ans' : (skipped ? 'skp' : 'un'));
+      if(Number(btn.dataset.page) === cur) btn.classList.add('cur');
+    });
+  });
+}
+function renderPagedMCQ(stageKey, qArray, opts, submitFn, submitLabel, firstPageExtra, everyPageExtra){
+  const n = qArray.length;
+  return (opts.noNav ? '' : renderQNav(stageKey, qArray, !!opts.allowSkip)) + qArray.map((q,i)=>{
+    const prevBtn = (ALLOW_BACK_NAVIGATION && i>0)
+      ? `<button type="button" class="secondary" onclick="showStagePage('${stageKey}',${i-1})">&larr; Previous</button>`
+      : `<span></span>`;
+    const nextBtn = (i<n-1)
+      ? `<button type="button" onclick="showStagePage('${stageKey}',${i+1})">Next &rarr;</button>`
+      : `<button type="button" onclick="${submitFn}()">${submitLabel}</button>`;
+    return `<div class="qpage${i===0?' active':''}" data-stage="${stageKey}" data-page="${i}">
+      ${i===0 && firstPageExtra ? firstPageExtra : ''}
+      <h2 class="part-title">${q.part}</h2>
+      <p class="qcounter">Question ${i+1} of ${n}</p>
+      ${everyPageExtra || ''}
+      ${renderMCQBlock([q], opts)}
+      <div class="pagernav">${prevBtn}${nextBtn}</div>
+    </div>`;
+  }).join('');
+}
+window.showStagePage = function(stageKey, idx){
+  const pages = document.querySelectorAll(`.qpage[data-stage="${stageKey}"]`);
+  if(!pages.length) return;
+  idx = Math.max(0, Math.min(idx, pages.length-1));
+  const oldIdx = stagePageIndex[stageKey] || 0;
+  pages.forEach(p=>p.classList.toggle('active', Number(p.dataset.page)===idx));
+  stagePageIndex[stageKey] = idx;
+  qlogPageChange(stageKey, oldIdx, idx);
+  updateQNav();
+  if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+  if (typeof applyCalculatorPageRule === 'function') applyCalculatorPageRule(pages[0].closest('.section'));
+  window.scrollTo(0,0);
+};
+window.selectOpt = function(qid, idx){
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  card.querySelectorAll('.opts label').forEach(l=>l.classList.remove('checked'));
+  card.querySelectorAll('.opts label')[idx].classList.add('checked');
+  const skipBox = document.getElementById('skip_'+qid);
+  if(skipBox){ skipBox.checked=false; }
+  if(card.dataset.answered !== String(idx) || card.dataset.skipped === '1') qlogEvent(qid, 'answer', LETTERS4[idx] || String(idx));
+  card.dataset.answered = idx;
+  card.dataset.skipped = '';
+  updateQNav();
+};
+window.toggleSkip = function(qid){
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  const skipBox = document.getElementById('skip_'+qid);
+  qlogEvent(qid, 'skip', skipBox.checked ? 'Skip' : 'Unskip');
+  if(skipBox.checked){
+    card.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+    card.querySelectorAll('.opts label').forEach(l=>l.classList.remove('checked'));
+    card.dataset.answered = '';
+    card.dataset.skipped = '1';
+  } else {
+    card.dataset.skipped = '';
+  }
+  updateQNav();
+};
+function collectMCQ(qArray){
+  const result = {}; let allDone = true;
+  qArray.forEach(q=>{
+    const card = document.querySelector(`[data-qid="${q.id}"]`);
+    const ans = card.dataset.answered;
+    const skipped = card.dataset.skipped === '1';
+    if(ans === undefined || ans === '' ) { if(!skipped) allDone=false; }
+    result[q.id] = { chosen: (ans!=='' && ans!==undefined)? Number(ans): null, skipped: skipped, correct: q.ans };
+  });
+  return { result, allDone };
+}
+function setProgress(pct){ document.getElementById('progFill').style.width = pct+'%'; }
+function goTo(idx){
+  flowIndex = idx;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById('sec_'+idx);
+  el.classList.add('active');
+  if (typeof updateCalculatorVisibility === 'function') updateCalculatorVisibility(el);
+  window.scrollTo(0,0);
+  setProgress(Math.round((idx/(flow.length-1))*100));
+  saveProgressSnapshot();
+  syncToGoogleSheet();
+}
+function addSection(id, html){
+  const existing = document.getElementById('sec_'+id);
+  if(existing){ existing.remove(); }
+  const div = document.createElement('div');
+  div.className='section';
+  div.id='sec_'+id;
+  div.innerHTML = html;
+  root.appendChild(div);
+}
+function setRadioAnswer(qid, idx){
+  const card = document.querySelector(`[data-qid="${qid}"]`);
+  if(!card) return;
+  const radios = card.querySelectorAll('input[type=radio]');
+  if(radios[idx]) radios[idx].checked = true;
+  selectOpt(qid, idx);
+}
+
+/* =====================================================================
+   QUESTION BANKS
+   Stage 1 = subset of Set A (10 items). Stage 2 = subset of Set B (10 items).
+   Drawn from the study's original item pool per the Sample Questionnaire.
+===================================================================== */
+const STAGE1_QUESTIONS = [
+ {id:'S1Q1', num:1, part:'Quantitative Reasoning', text:'Let n and m be two positive integers such that there are exactly 41 integers greater than 8<sup>m</sup> and less than 8<sup>n</sup>, which can be expressed as powers of 2. Then, the smallest possible value of n + m is:', opts:['14','42','16','44'], ans:2},
+ {id:'S1Q2', num:2, part:'Quantitative Reasoning', text:'A club has 256 members of whom 144 can play football, 123 can play tennis, and 132 can play cricket. Moreover, 58 members can play both football and tennis, 25 can play both cricket and tennis, while 63 can play both football and cricket. If every member can play at least one game, then the number of members who can play only tennis is:', opts:['32','43','38','45'], ans:1},
+ {id:'S1Q3', num:3, part:'Quantitative Reasoning', text:'Five students, including Amit, appear for an examination in which possible marks are integers between 0 and 50, both inclusive. The average marks for all the students is 38 and exactly three students got more than 32. If no two students got the same marks and Amit got the least marks among the five students, then the difference between the highest and lowest possible marks of Amit is:', opts:['21','24','20','22'], ans:2},
+ {id:'S1Q4', num:4, part:'Quantitative Reasoning', text:'If f(5 + x) = f(5 \u2212 x) for every real x and f(x) = 0 has four distinct real roots, then the sum of the roots is:', opts:['0','40','10','20'], ans:3},
+ {id:'S1Q5', num:5, part:'Data Interpretation and Logical Reasoning', text:'Y is in the east of X, which is in the north of Z. If P is in the south of Z, then in which direction of Y, is P?', opts:['North','South','South-West','None'], ans:2},
+ {id:'S1Q6', num:6, part:'Data Interpretation and Logical Reasoning', html:`<div style="text-align:center;font-weight:600;font-size:13px;margin-bottom:6px;">M/s Mega Corp Limited: Number of Workers Employed</div>
+   <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px;">
+   <svg width="300" height="270" viewBox="0 0 340 300" style="background:#fff;border:1px solid var(--rule);">
+     <text x="170" y="14" text-anchor="middle" font-size="12" font-weight="600" fill="#1c2b2d">Number of Workers Employed</text>
+     <rect x="60" y="22" width="11" height="11" fill="#333"/><text x="75" y="31" font-size="10" fill="#1c2b2d">Temporary</text>
+     <rect x="160" y="22" width="11" height="11" fill="#fff" stroke="#333"/><text x="175" y="31" font-size="10" fill="#1c2b2d">Permanent</text>
+     <line x1="50" y1="250" x2="310" y2="250" stroke="#999"/>
+     <line x1="50" y1="228" x2="310" y2="228" stroke="#e5e2d8"/><text x="45" y="231" font-size="9" text-anchor="end" fill="#666">100</text>
+     <line x1="50" y1="206" x2="310" y2="206" stroke="#e5e2d8"/><text x="45" y="209" font-size="9" text-anchor="end" fill="#666">200</text>
+     <line x1="50" y1="184" x2="310" y2="184" stroke="#e5e2d8"/><text x="45" y="187" font-size="9" text-anchor="end" fill="#666">300</text>
+     <line x1="50" y1="162" x2="310" y2="162" stroke="#e5e2d8"/><text x="45" y="165" font-size="9" text-anchor="end" fill="#666">400</text>
+     <line x1="50" y1="140" x2="310" y2="140" stroke="#e5e2d8"/><text x="45" y="143" font-size="9" text-anchor="end" fill="#666">500</text>
+     <line x1="50" y1="118" x2="310" y2="118" stroke="#e5e2d8"/><text x="45" y="121" font-size="9" text-anchor="end" fill="#666">600</text>
+     <line x1="50" y1="96" x2="310" y2="96" stroke="#e5e2d8"/><text x="45" y="99" font-size="9" text-anchor="end" fill="#666">700</text>
+     <line x1="50" y1="74" x2="310" y2="74" stroke="#e5e2d8"/><text x="45" y="77" font-size="9" text-anchor="end" fill="#666">800</text>
+     <line x1="50" y1="52" x2="310" y2="52" stroke="#e5e2d8"/><text x="45" y="55" font-size="9" text-anchor="end" fill="#666">900</text>
+     <line x1="50" y1="30" x2="310" y2="30" stroke="#e5e2d8"/><text x="45" y="33" font-size="9" text-anchor="end" fill="#666">1000</text>
+     <text x="45" y="253" font-size="9" text-anchor="end" fill="#666">0</text>
+     <rect x="55" y="206" width="32" height="44" fill="#333"/><rect x="55" y="140" width="32" height="66" fill="#fff" stroke="#333"/>
+     <rect x="109" y="197.2" width="32" height="52.8" fill="#333"/><rect x="109" y="126.8" width="32" height="70.4" fill="#fff" stroke="#333"/>
+     <rect x="163" y="184" width="32" height="66" fill="#333"/><rect x="163" y="107" width="32" height="77" fill="#fff" stroke="#333"/>
+     <rect x="217" y="192.8" width="32" height="57.2" fill="#333"/><rect x="217" y="107" width="32" height="85.8" fill="#fff" stroke="#333"/>
+     <rect x="271" y="173" width="32" height="77" fill="#333"/><rect x="271" y="74" width="32" height="99" fill="#fff" stroke="#333"/>
+     <text x="71" y="264" font-size="9.5" text-anchor="middle" fill="#1c2b2d">Jan1</text>
+     <text x="125" y="264" font-size="9.5" text-anchor="middle" fill="#1c2b2d">Feb1</text>
+     <text x="179" y="264" font-size="9.5" text-anchor="middle" fill="#1c2b2d">March1</text>
+     <text x="233" y="264" font-size="9.5" text-anchor="middle" fill="#1c2b2d">April1</text>
+     <text x="287" y="264" font-size="9.5" text-anchor="middle" fill="#1c2b2d">May1</text>
+   </svg>
+   </div>
+   By what per cent did the number of temporary workers employed by M/s Mega Corp Limited increase from April 1 to May 1?`, opts:['40%','25%','20%','12%'], ans:0},
+ {id:'S1Q7', num:7, part:'Data Interpretation and Logical Reasoning', html:`The table below presents the revenue (in million rupees) of four firms in three states. These firms, Honest Ltd., Aggressive Ltd., Truthful Ltd. and Profitable Ltd. are disguised in the table as A, B, C and D, in no particular order.
+   <table class="datatable"><tr><th>States</th><th>Firm A</th><th>Firm B</th><th>Firm C</th><th>Firm D</th></tr>
+   <tr><td>UP</td><td>49</td><td>82</td><td>80</td><td>55</td></tr>
+   <tr><td>Bihar</td><td>69</td><td>72</td><td>70</td><td>65</td></tr>
+   <tr><td>MP</td><td>72</td><td>63</td><td>72</td><td>65</td></tr></table>
+   Further, it is known that: in the state of MP, Truthful Ltd. has the highest market share; and Aggressive Ltd.\u2019s aggregate revenue differs from Honest Ltd.\u2019s by Rs. 5 million.<br><br>
+   Statement 1: Profitable Ltd. has the lowest share in MP market.<br>Statement 2: Honest Ltd.\u2019s total revenue is more than Profitable Ltd.<br>What can be said regarding the two statements?`, opts:['If Statement 1 is true then Statement 2 is necessarily true.','If Statement 1 is true then Statement 2 is necessarily false.','Both Statement 1 and Statement 2 are true.','Neither Statement 1 nor Statement 2 is true.'], ans:1},
+ {id:'S1Q8', num:8, part:'Verbal Analysis', html:`The word “Near” is used in four different ways. Choose the option in which the usage of the word is incorrect or inappropriate.`, opts:['I got there just after you left – a near miss!','She and her near friend left early.','The war led to a near doubling of oil prices.','They came near to tears seeing the plight of the victims.'], ans:1},
+ {id:'S1Q9', num:9, part:'Verbal Analysis', html:`Choose the correct word for each pair:<br>
+   1. The <b>(A)</b> further / <b>(B)</b> farther he pushed himself, the more disillusioned he grew.<br>
+   2. For the crowds it was more of a <b>(A)</b> historical / <b>(B)</b> historic event; for their leader, it was just another day.<br>
+   3. The old man has a healthy <b>(A)</b> distrust / <b>(B)</b> mistrust for all new technology.<br>
+   4. This film is based on a <b>(A)</b> real / <b>(B)</b> true story.<br>
+   5. One suspects that the <b>(A)</b> compliment / <b>(B)</b> complement was backhanded.`, opts:['B A B A B','A B B B A','B A A B A','A B A B A'], ans:3},
+ {id:'S1Q10', num:10, part:'Verbal Analysis', html:`Five sentences related to a topic are given below. Four of them can be put together to form a meaningful and coherent short paragraph. Identify and choose the odd one out.<br>
+   1. People who study children\u2019s language spend a lot of time watching how babies react to the speech they hear around them.<br>
+   2. They make films of adults and babies interacting, and examine them very carefully to see whether the babies show any signs of understanding what the adults say.<br>
+   3. They believe that babies begin to react to language from the very moment they are born.<br>
+   4. Sometimes the signs are very subtle \u2013 slight movements of the baby\u2019s eyes or the head or the hands.<br>
+   5. You\u2019d never notice them if you were just sitting with the child, but by watching a recording over and over, you can spot them.`, opts:['Sentence 1','Sentence 3','Sentence 4','Sentence 5'], ans:1}
+];
+
+const STAGE2_QUESTIONS = [
+ {id:'S2Q1', num:1, part:'Quantitative Reasoning', html:`If <span class="frac"><span class="num">a</span><span class="den">b</span></span> = <span class="frac"><span class="num">1</span><span class="den">3</span></span>, <span class="frac"><span class="num">b</span><span class="den">c</span></span> = 2, <span class="frac"><span class="num">c</span><span class="den">d</span></span> = <span class="frac"><span class="num">1</span><span class="den">2</span></span>, <span class="frac"><span class="num">d</span><span class="den">e</span></span> = 3 and <span class="frac"><span class="num">e</span><span class="den">f</span></span> = <span class="frac"><span class="num">1</span><span class="den">4</span></span>, then what is the value of <span class="frac"><span class="num">abc</span><span class="den">def</span></span>?`, opts:['1/4','3/4','3/8','27/4'], ans:2},
+ {id:'S2Q2', num:2, part:'Quantitative Reasoning', html:'What are the values of x and y that satisfy the equation: 2<sup>0.7x</sup>\u00b73<sup>\u22121.25y</sup> = <span class=\"frac\"><span class=\"num\">8\u221a6</span><span class=\"den\">27</span></span>, and<br>4<sup>0.3x</sup>\u00b79<sup>0.2y</sup> = 8\u00b7(81)<sup><span class=\"frac\" style=\"font-size:0.6em;top:0;\"><span class=\"num\">1</span><span class=\"den\">5</span></span></sup> ?', opts:['x = 2.5, y = 6','x = 3, y = 5','x = 3, y = 4','x = 5, y = 2'], ans:3},
+ {id:'S2Q3', num:3, part:'Quantitative Reasoning', text:'The area of a rectangle and the square of its perimeter are in the ratio 1:25. Then the lengths of the shorter and longer sides of the rectangle are in the ratio:', opts:['3:8','2:9','1:4','1:3'], ans:2},
+ {id:'S2Q4', num:4, part:'Quantitative Reasoning', text:'Three consecutive positive even numbers are such that thrice the first number exceeds double the third by 2. What is the third number?', opts:['10','14','6','12'], ans:1},
+ {id:'S2Q5', num:5, part:'Data Interpretation and Logical Reasoning', html:`According to a coding scheme the sentence <b>Peacock is designated as the national bird of India</b> is coded as:<br>
+   <code>5688999 35 1135556678 56 458 13666689 1334 79 13366</code><br>
+   This coding scheme has the following rules: it is case-insensitive; each letter has a unique code which is a single digit from 1\u20139; the digit 9 codes two letters, and every other digit codes three letters; the code for a word is constructed by arranging the digits corresponding to its letters in a non-decreasing sequence.<br>
+   What best can be concluded about the code for the letter L?`, opts:['6','8','1 or 8','1'], ans:2},
+ {id:'S2Q6', num:6, part:'Data Interpretation and Logical Reasoning', html:`A health-drink company\u2019s R&amp;D department is trying to make various diet formulations from 5 alternative ingredients (O, P, Q, R, S). The table below gives the composition of these ingredients. The cost per unit of each is O: 150, P: 50, Q: 200, R: 500, S: 100.
+   <table class="datatable"><tr><th>Ingredient</th><th>Carbohydrate%</th><th>Protein%</th><th>Fat%</th><th>Minerals%</th></tr>
+   <tr><td>O</td><td>50</td><td>30</td><td>10</td><td>10</td></tr>
+   <tr><td>P</td><td>80</td><td>20</td><td>0</td><td>0</td></tr>
+   <tr><td>Q</td><td>10</td><td>30</td><td>50</td><td>10</td></tr>
+   <tr><td>R</td><td>5</td><td>50</td><td>40</td><td>5</td></tr>
+   <tr><td>S</td><td>45</td><td>50</td><td>0</td><td>5</td></tr></table>
+   In what proportion should P, Q and S be mixed to make a diet having at least 60% carbohydrate at the lowest cost per unit?`, opts:['2:1:3','4:1:2','2:1:4','4:1:1'], ans:3},
+ {id:'S2Q7', num:7, part:'Data Interpretation and Logical Reasoning', html:`In a hockey match, the Indian team was behind by 2 goals with 5 min remaining. Did they win the match?<br>
+   i. Deepak Thakur, the Indian striker, scored 3 goals in the last 5 min of the match.<br>
+   ii. Korea scored a total of 3 goals in the match.`, opts:['The question can be answered by one of the statements alone but not by the other.','The question can be answered by using either statement alone.','The question can be answered by using both the statements together, but cannot be answered by using either statement alone.','The question cannot be answered by either of the statements.'], ans:2},
+ {id:'S2Q8', num:8, part:'Verbal Ability', html:`The sentences given below, when properly sequenced, form a coherent paragraph. Each sentence is labeled with a letter. Choose the most logical order of sentences to construct a coherent paragraph.<br>
+   A. This is now orthodoxy to which I subscribe \u2013 up to a point.<br>
+   B. It emerged from the mathematics of chance and statistics.<br>
+   C. Therefore the risk is measurable and manageable.<br>
+   D. The fundamental concept: Prices are not predictable, but the mathematical laws of chance can describe their fluctuations.<br>
+   E. This is how what business schools now call modern finance was born.`, opts:['A D C B E','E B D C A','A B D C E','D C B E A'], ans:1},
+ {id:'S2Q9', num:9, part:'Verbal Ability', text:'As navigators, calendar makers, and other ___ of the night sky accumulated evidence to the contrary, ancient astronomers were forced to ___ that certain bodies might move in circles about points, which in turn moved in circles about the earth.', opts:['scrutinizers; believe','observers; agree','scrutinizers; suggest','observers; concede'], ans:3},
+ {id:'S2Q10', num:10, part:'Verbal Ability', html:`Choose the option that points out sentence(s) with grammatical error(s):<br>
+   I. I love the man\u2019s dancing on the table.<br>
+   II. In 1986 Elie Wiesel was named the Nobel Peace Prize recipient, an honour established by Alfred Nobel.<br>
+   III. Neither of the recommendations works as well as we thought they would.<br>
+   IV. Either the Minister or the Minister\u2019s wife will have to excuse themselves from the reception to speak to the caterer.`, opts:['I and II','I and IV','II and III','III and IV'], ans:3}
+];
+
+/* Returns the questions in this participant's random order. Each copy's "num"
+   is its displayed position (1-10); "id" keeps the original question identity,
+   which is what all answers and payments are recorded against. */
+function orderedQuestions(list, order){
+  const byId = {}; list.forEach(q=>{ byId[q.id] = q; });
+  const ok = Array.isArray(order) && order.length === list.length && order.every(id=>byId[id]);
+  const ids = ok ? order : list.map(q=>q.id);
+  return ids.map((id,pos)=>Object.assign({}, byId[id], { num: pos+1 }));
+}
+
+/* =====================================================================
+   BUILD SECTIONS (eager: General Instructions, Participant Details,
+   Background Information - none of these depend on the
+   randomised condition, so they are built immediately at page load)
+===================================================================== */
+let sidx = 0;
+let mainFlowBuilt = false;
+
+// ---------- INFORMATION SHEET AND CONSENT ----------
+// Screen 1 shows the information sheet; "Continue to Consent Form" reveals the consent choice (screen 2) in the same section.
+addSection(sidx, `
+  <div id="infoSheetPage">
+  <h1 class="sec-title">Information Sheet</h1>
+  <div class="instructions" style="line-height:1.55;">
+    <p style="margin:0 0 10px;">This form aims to furnish you with information that could influence your decision regarding your participation in this research project. The individual conducting the research will address any queries you may have. Take the time to review the details provided below and raise any concerns before reaching a decision on whether to participate. Should you choose to engage in this study, your consent will be documented using this form.</p>
+    <p style="margin:14px 0 6px;"><b>Title of the study: Understanding Student Decision-Making in Aptitude Tests</b></p>
+    <p style="margin:0 0 10px;">You have been asked to participate in a research study on decision-making in assessment tests.</p>
+    <p style="margin:0 0 10px;">If you agree to participate in this study, you will be asked to:</p>
+    <ul style="margin:0 0 10px 18px;padding:0;">
+      <li>Complete two short multiple-choice assessments. Note that these tests are for research purposes only and do not affect your academic grades or other academic outcomes.</li>
+      <li>Complete a brief post-assessment questionnaire about your experience during the test.</li>
+      <li>Provide basic demographic information.</li>
+    </ul>
+    <p style="margin:0 0 10px;">Your participation will take approximately 60 minutes.</p>
+    <p style="margin:0 0 10px;"><b>Note:</b> Participants will not be audio/video recorded.</p>
+    <p style="margin:14px 0 6px;"><b>What are the risks/discomfort involved in this study?</b></p>
+    <p style="margin:0 0 10px;">There are no foreseeable risks to participating in this study.</p>
+    <p style="margin:14px 0 6px;"><b>What are the possible benefits of this study?</b></p>
+    <p style="margin:0 0 10px;">You will receive no direct benefit from participating in this study; however, you may learn about your own test-taking and decision-making strategies. The findings may help institutions design fairer tests.</p>
+    <p style="margin:14px 0 6px;"><b>Do you have to participate?</b></p>
+    <p style="margin:0 0 10px;">No, your participation is voluntary. You may decide not to participate at all or, if you start the study, you may withdraw at any time. Your participation has no bearing on any course grade.</p>
+    <p style="margin:14px 0 6px;"><b>Will there be any compensation?</b></p>
+    <p style="margin:0 0 10px;">Based on your decisions you will earn a minimum of Rs. 100 and a maximum of Rs. 750. Each part of the survey explains how you will earn money. Your total winning amount will be shown on the last screen. Show that screen to the researcher and collect your amount in cash.</p>
+    <p style="margin:14px 0 6px;"><b>Privacy &amp; Confidentiality</b></p>
+    <p style="margin:0 0 10px;">Your responses are stored under a participant code. Your name and e-mail address are used only to send you the link and to pay you. These are kept separately from your responses and deleted once payments are complete. Results are reported only in aggregate and no individual participant will be identifiable in any resulting publication or presentation.</p>
+    <p style="margin:0 0 10px;">If the Institutional Review Board needs to review the study&rsquo;s records, any information that could identify you will be protected within the limits of the law. Your data will not be shared beyond the research team without your permission, except where required by law. De-identified data from this study, stripped of your name, email, and any other identifying information, may be shared with other researchers for future research not described in this consent form. In all such cases, the shared data will contain no information that could link it back to you or your participation in this study.</p>
+    <p style="margin:14px 0 6px;"><b>Whom to contact with questions about the study?</b></p>
+    <p style="margin:0 0 10px;">Prior, during or after your participation you can contact the researcher <b>Prof. Puneet Arora</b> at <b><a href="mailto:puneet.arora@mdi.ac.in">puneet.arora@mdi.ac.in</a></b> or <b>Rimi Deb</b> at <b><a href="mailto:ra_rimi_b@mdi.ac.in">ra_rimi_b@mdi.ac.in</a></b> for any questions or if you feel that you have been harmed.</p>
+    <p style="margin:14px 0 6px;"><b>What are my rights as a research participant?</b></p>
+    <p style="margin:0 0 10px;">Participation in this study is voluntary. You can withdraw from this study at any point of time.</p>
+    <p style="margin:0 0 10px;">For further queries, contact MDI Institutional Review Board by email at <a href="mailto:irb@mdi.ac.in">irb@mdi.ac.in</a>.</p>
+    <p style="margin:14px 0 6px;"><b>Participation</b></p>
+    <p style="margin:0 0 10px;">If you agree to participate, please share your consent on the Consent form (to be shared next).</p>
+    <p style="margin:0;"><b>NOTE:</b> This study has been approved by the MDI Institutional Review Board (protocol MDI IRB 2026-47).</p>
+  </div>
+  <div class="navrow"><button onclick="showConsentForm()">Continue to Consent Form</button></div>
+  </div>
+  <div id="consentFormPage" style="display:none;">
+  <h1 class="sec-title">Consent Form</h1>
+  <div class="instructions" style="line-height:1.55;">
+    <p style="margin:0 0 6px;"><b>Project title:</b> Understanding Student Decision-Making in Aptitude Tests</p>
+    <p style="margin:0;"><b>Name of Principal Investigator: Prof. Puneet Arora</b></p>
+  </div>
+  <div class="card" style="line-height:1.55;">
+    <ol style="margin:0;padding-left:22px;">
+      <li style="margin-bottom:10px;">I confirm that I have read and understood the Participant Information Sheet for the above study. I have had the opportunity to consider the information, ask questions and have had these answered satisfactorily.</li>
+      <li style="margin-bottom:10px;">I understand that my participation is voluntary and that I am free to withdraw at any time during the study, without giving a reason and without my legal rights being affected.</li>
+      <li style="margin-bottom:10px;">I agree to my personal data and data relating to me collected during the study being processed as described in the Participant Information Sheet. I understand that my name and email address, and payment records will be used only for internal lab records and will be securely destroyed within one month of study completion. I understand that once these identifiers are removed, my anonymised responses may become part of a permanent dataset that may be uploaded to public repositories such as OSF for transparency and reproducibility. No personal identifiers will be included in this public dataset or in any publications or presentations.</li>
+      <li style="margin-bottom:10px;">I agree to take part in this study.</li>
+      <li>I have been informed about this study&rsquo;s purpose, procedures, possible benefits and risks.<br>By signing this form, you are not waiving any of your legal rights.</li>
+    </ol>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="qtext">Having read the statements above, please choose one option.</div>
+    <div class="opts">
+      <label><input type="radio" name="consent" value="yes" onchange="consentChanged(this)"><span>I consent to participate.</span></label>
+      <label><input type="radio" name="consent" value="no" onchange="consentChanged(this)"><span>I do not consent to participate.</span></label>
+    </div>
+  </div>
+  <div class="flag" id="consentFlag" style="display:none;"></div>
+  <div class="navrow" style="justify-content:space-between;"><button class="secondary" onclick="showInfoSheet()">&larr; Back to Information Sheet</button><button onclick="finishConsent()">Continue</button></div>
+  </div>
+`);
+window.showConsentForm = function(){ document.getElementById('infoSheetPage').style.display='none'; document.getElementById('consentFormPage').style.display='block'; window.scrollTo(0,0); };
+window.showInfoSheet = function(){ document.getElementById('consentFormPage').style.display='none'; document.getElementById('infoSheetPage').style.display='block'; window.scrollTo(0,0); };
+const SEC_CONSENT = sidx; sidx++;
+window.consentChanged = function(inp){
+  document.querySelectorAll('input[name=consent]').forEach(r=>r.closest('label').classList.toggle('checked', r.checked));
+  document.getElementById('consentFlag').style.display='none';
+};
+window.finishConsent = function(){
+  const sel = document.querySelector('input[name=consent]:checked');
+  const flagEl = document.getElementById('consentFlag');
+  if(!sel){ flagEl.textContent = 'Please choose one of the two options to continue.'; flagEl.style.display='block'; return; }
+  if(sel.value === 'no'){
+    answers.consent = { given:false, at:new Date().toISOString() };
+    document.getElementById('consentDeclinedOverlay').style.display = 'flex';
+    return;
+  }
+  answers.consent = { given:true, at:new Date().toISOString() };
+  goTo(SEC_CONSENT+1);
+};
+
+// (General instructions page removed: consent leads straight to Participant Details.)
+// The scoring rule is drawn when the survey opens (R.condition) and announced here. Penalties are introduced only
+// in the penalty round, so this page mentions points for correct answers only.
+const RULE_INTRO = { 1:{pts:1, rs:20}, 2:{pts:4, rs:5}, 3:{pts:10, rs:2} };
+function renderRuleIntro(){
+  const r = RULE_INTRO[R.condition]; const el = document.getElementById('ruleIntro');
+  if(r && el) el.innerHTML = `<b>Your scoring rule for the multiple-choice tests:</b> you will earn <b>+${r.pts} ${r.pts===1?'point':'points'}</b> for each correct answer. Each point is worth <b>Rs. ${r.rs}</b>.`;
+}
+renderRuleIntro();
+
+// ---------- PARTICIPANT DETAILS ----------
+addSection(sidx, `
+  <h1 class="sec-title">Participant Details</h1>
+  <p class="sec-sub">Please provide your name and institutional email address before continuing.</p>
+  <div class="card">
+    <div class="qtext">Full Name <span style="color:var(--warn)">*</span></div>
+    <input type="text" id="pName" placeholder="Your full name" autocomplete="name">
+  </div>
+  <div class="card">
+    <div class="qtext">Institutional Email Address <span style="color:var(--warn)">*</span></div>
+    <input type="email" id="pEmail" placeholder="you@youruniversity.edu" autocomplete="email">
+  </div>
+  <div class="flag" id="participantFlag" style="display:none;"></div>
+  <div class="navrow"><button onclick="finishParticipantDetails()">Continue</button></div>
+`);
+const SEC_PARTICIPANT = sidx; sidx++;
+window.finishParticipantDetails = function(){
+  const flagEl = document.getElementById('participantFlag');
+  flagEl.style.display = 'none';
+  const nameVal = document.getElementById('pName').value.trim();
+  const emailVal = document.getElementById('pEmail').value.trim();
+  if(!nameVal || !emailVal){
+    flagEl.textContent = 'Please enter your name and institutional email address before continuing.';
+    flagEl.style.display = 'block';
+    return;
+  }
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!emailPattern.test(emailVal)){
+    flagEl.textContent = 'Please enter a valid email address.';
+    flagEl.style.display = 'block';
+    return;
+  }
+  const normalizedEmail = emailVal.toLowerCase();
+  if(isEmailBlocked(normalizedEmail)){
+    document.getElementById('emailBlockedOverlay').style.display = 'flex';
+    return;
+  }
+  const existing = getProgressFor(normalizedEmail);
+  if(existing && existing.completed){
+    document.getElementById('alreadyCompletedOverlay').style.display = 'flex';
+    return;
+  }
+  if(existing && ((existing.answers && existing.answers.resumeCount) || 0) >= MAX_RESUMES){
+    document.getElementById('resumeLimitOverlay').style.display = 'flex';
+    return;
+  }
+  if(existing){
+    pendingResume = { name: nameVal, email: normalizedEmail, snapshot: existing };
+    document.getElementById('resumeOverlay').style.display = 'flex';
+    return;
+  }
+  currentParticipantEmail = normalizedEmail;
+  answers.participant = { name: nameVal, email: normalizedEmail };
+  startScreenGuard();
+  goTo(SEC_PARTICIPANT+1);
+};
+window.resumeSavedProgress = function(){
+  if(!pendingResume) return;
+  const snap = pendingResume.snapshot;
+  Object.assign(R, snap.R);
+  renderRuleIntro();
+  Object.assign(answers, snap.answers);
+  answers.meta = R;
+  answers.resumeCount = ((snap.answers && snap.answers.resumeCount) || 0) + 1;
+  tabSwitchCount = (answers.tabSwitchEvents||[]).length;
+  currentParticipantEmail = pendingResume.email;
+  answers.screenGuard = { wakeLock: 'not started', lockDetection: 'not started' };
+  answers.screenLockEvents = answers.screenLockEvents || [];
+  startScreenGuard();
+  if(answers.timing){
+    const leftAt = Date.parse(snap.savedAt) || Date.now();
+    QLOG_STAGES.forEach(st=>{
+      const r = answers.timing[st];
+      if(r && r.open && !r.endedAt){ qlogCloseVisit(st, 'left survey', leftAt); r.resumedOnce = true; }
+      else if(r && r.startMs && !r.endedAt){ r.resumedOnce = true; }
+    });
+  }
+  document.getElementById('resumeOverlay').style.display = 'none';
+  buildMainFlowAndGo(snap.flowIndex, snap.draft || null);
+};
+
+// ---------- SECTION 1: BACKGROUND INFORMATION ----------
+const SEC_BACKGROUND = sidx;
+addSection(sidx, `
+  <h1 class="sec-title">Block 1 &middot; Background Questions</h1>
+  <p class="sec-sub">Please answer the following questions before we begin. There are no right or wrong answers.</p>
+  <div class="card">
+    <div class="qtext">1. How familiar are you with penalty-based scoring rules in competitive examinations (for example, deductions for wrong answers in CAT, JEE, or similar tests)?</div>
+    <div class="scale5">
+      <label class="pt"><input type="radio" name="familiarity" value="1"><span>Not at all familiar</span></label>
+      <label class="pt"><input type="radio" name="familiarity" value="2"><span>Somewhat familiar</span></label>
+      <label class="pt"><input type="radio" name="familiarity" value="3"><span>Very familiar</span></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext">2. Approximately how many competitive examinations with penalty scoring have you taken in the past five years?</div>
+    <input type="number" id="examCount" min="0">
+  </div>
+  <div class="card">
+    <div class="qtext">3. Are you currently preparing for any of the following examinations? (Tick all that apply)</div>
+    <div class="opts">
+      <label><input type="checkbox" name="examprep" value="None" id="examNoneCk" onchange="examPrepChanged(this)"><span>None</span></label>
+      ${['CAT (Common Admission Test)','JEE (Joint Entrance Examination)','CLAT (Common Law Admission Test)','GMAT or GRE','UPSC or Civil Services'].map(x=>`<label><input type="checkbox" name="examprep" value="${x}" onchange="examPrepChanged(this)"><span>${x}</span></label>`).join('')}
+      <label><input type="checkbox" id="examOtherCk" onchange="examPrepChanged(this)"><span>Other:</span> <input type="text" id="examOtherText" style="width:60%;display:inline-block;margin-left:6px;"></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext">4. Which category of roles (typically sought by company recruiters) do you believe you are best suited for?</div>
+    <div class="opts">
+      <label><input type="radio" name="rolecat" value="Initiative-driven"><span><b>Initiative-driven</b> (a role requiring initiative and commitment under uncertainty, such as a strategy consultant who recommends a market-entry plan before all information is available, or a product manager who launches a feature on the best available evidence while research continues)</span></label>
+      <label><input type="radio" name="rolecat" value="Precision-driven"><span><b>Precision-driven</b> (a role requiring precision and error avoidance, such as an investment banking analyst whose valuation model must be error-free, or a credit risk manager whose approvals carry direct financial consequences)</span></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext">5. The session includes assessments similar to CAT, GMAT, and GRE. Before you begin, where do you expect your performance to rank compared with all other participants who will take this survey?</div>
+    <div class="opts">
+      <label><input type="radio" name="priorRank" value="Top third"><span>Top third of participants</span></label>
+      <label><input type="radio" name="priorRank" value="Middle third"><span>Middle third</span></label>
+      <label><input type="radio" name="priorRank" value="Bottom third"><span>Bottom third</span></label>
+    </div>
+  </div>
+  <div class="flag" id="bgFlag" style="display:none;"></div>
+  <div class="navrow"><button onclick="finishBackground()">Continue</button></div>
+`);
+sidx++;
+// Q3: "None" cannot be combined with any exam; ticking an exam (or Other) clears "None".
+window.examPrepChanged = function(el){
+  const none = document.getElementById('examNoneCk');
+  if(el === none && none.checked){
+    document.querySelectorAll('input[name=examprep]').forEach(x=>{ if(x!==none) x.checked=false; });
+    document.getElementById('examOtherCk').checked = false;
+  } else if(el !== none && el.checked){ none.checked = false; }
+};
+window.finishBackground = function(){
+  const val = sel => (document.querySelector(sel)||{}).value || null;
+  const missing = [];
+  if(!val('input[name=familiarity]:checked')) missing.push('1');
+  const ec = document.getElementById('examCount').value.trim();
+  if(ec==='' || !Number.isInteger(Number(ec)) || Number(ec)<0) missing.push('2');
+  const anyPrep = document.querySelectorAll('input[name=examprep]:checked').length>0 || document.getElementById('examOtherCk').checked;
+  const otherBlank = document.getElementById('examOtherCk').checked && !document.getElementById('examOtherText').value.trim();
+  if(!anyPrep || otherBlank) missing.push('3');
+  if(!val('input[name=rolecat]:checked')) missing.push('4');
+  if(!val('input[name=priorRank]:checked')) missing.push('5');
+  if(missing.length){
+    const f = document.getElementById('bgFlag');
+    f.textContent = 'Please answer every question before continuing. Still to answer: ' + missing.join(', ') + (otherBlank ? ' (please write the name of the other examination).' : '.');
+    f.style.display = 'block'; return;
+  }
+  answers.background = {
+    familiarity: (document.querySelector('input[name=familiarity]:checked')||{}).value || null,
+    examCount: document.getElementById('examCount').value,
+    examPrep: Array.from(document.querySelectorAll('input[name=examprep]:checked')).map(x=>x.value)
+                .concat(document.getElementById('examOtherCk').checked ? ['Other: '+document.getElementById('examOtherText').value] : []),
+    roleCategory: (document.querySelector('input[name=rolecat]:checked')||{}).value || null,
+    expectedRankBeforeTests: (document.querySelector('input[name=priorRank]:checked')||{}).value || null
+  };
+  buildMainFlowAndGo();
+};
+
+
+let startStage1Fn = null;   // set once the main flow exists; goes to the first main-flow screen (Task A)
+function buildMainFlowAndGo(jumpToIndex, resumeDraft){
+if(mainFlowBuilt){
+  if(jumpToIndex !== undefined && jumpToIndex !== null){ goTo(jumpToIndex); }
+  else if(startStage1Fn){ startStage1Fn(); }   // e.g. resumed on Background Questions, then continued
+  return;
+}
+mainFlowBuilt = true;
+
+// Same money in every rule (Rs. 20 per correct, -Rs. 5 per wrong); only the point numbers differ.
+const conditionText = {
+  1: {label:'Condition 1 (Low Numerosity)',    correct:1,  wrong:-0.25, rsPerPoint:20},
+  2: {label:'Condition 2 (Medium Numerosity)', correct:4,  wrong:-1,    rsPerPoint:5},
+  3: {label:'Condition 3 (High Numerosity)',   correct:10, wrong:-2.5,  rsPerPoint:2}
+};
+const RULE = conditionText[R.condition];
+function ptsStr(v){ return (v>0?'+':(v<0?'\u2212':'')) + Math.abs(v); }
+function ptWord(v){ return Math.abs(v)===1 ? 'point' : 'points'; }
+const RULE_BANNER = `<div class="instructions warn" style="padding:8px 14px;margin:12px 0;">
+  <b>Your scoring rule:</b> Correct = <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)} &nbsp;&middot;&nbsp; Wrong = <b>${ptsStr(RULE.wrong)}</b> ${ptWord(RULE.wrong)} &nbsp;&middot;&nbsp; Skipped = <b>0</b> points
+</div>`;
+
+// ---------- BLOCK LAYOUT ----------
+// Block 1 (basic information, Task A, Task B) always comes first and Block 4 (numeracy, demographics) last.
+// The assessment test ("Block 2", 2 screens) and the penalty block ("Block 3", 6 screens) appear in random order
+// (R.blockOrder, drawn 50/50 when the survey opens). Blocks are labelled in the order this participant sees them.
+// Screen numbers are assigned in viewing order, so navigation always moves to the next number.
+const TEST_FIRST = R.blockOrder !== 'B3-B2';
+const BL_NOPEN = TEST_FIRST ? 2 : 3;     // label of the assessment test block (no penalty)
+const BL_PEN   = TEST_FIRST ? 3 : 2;     // label of the penalty block
+const N_SCREENS_NOPEN = 4, N_SCREENS_PEN = 6;
+function checkLayout(expected, where){ if(sidx !== expected) console.error('Screen layout mismatch at ' + where + ': ' + sidx + ' vs ' + expected); }
+// Move to the next screen; start the ability-test clock when that screen is the assessment test.
+function goToNextFrom(sec){ goTo(sec+1); if(flowIndex === SEC_STAGE1) beginStage1(); }
+
+// ---------- BLOCK 1 (cont.): DECISION TASKS A AND B (separate pages) ----------
+/* Shared rule for the choice tables (Task A, both Task B pages, Choice Task):
+   choosing the second option (Option B / Reject / Decline) in a row also selects it for
+   every row below. The first option can be chosen (or switched back to) only if no row
+   above has the second option, so the second option is never followed by the first. */
+function monotoneTableChoice(prefix, nRows, i, idx, flagId, firstLabel, secondLabel){
+  const msg = document.getElementById(flagId);
+  if(msg) msg.style.display = 'none';
+  const rowVal = k => document.querySelector(`[data-qid="${prefix}${k}"]`).dataset.answered;
+  if(idx === 0){
+    let blocker = -1;
+    for(let k=0;k<i;k++){ if(rowVal(k) === '1'){ blocker = k; break; } }
+    if(blocker !== -1){
+      const prev = rowVal(i);   // undo this click
+      document.querySelectorAll(`[data-qid="${prefix}${i}"] input[type=radio]`)
+        .forEach((r,ri)=>{ r.checked = (prev !== undefined && prev !== '' && Number(prev) === ri); });
+      if(msg){
+        msg.textContent = `You chose ${secondLabel} in row ${blocker+1}, so every row below it must be ${({'Reject':'rejected','Decline':'declined'})[secondLabel] || secondLabel}. To choose ${firstLabel} in row ${i+1}, first change row ${blocker+1} to ${firstLabel}.`;
+        msg.style.display = 'block';
+      }
+      return;
+    }
+    setRadioAnswer(prefix+i, 0);
+  } else {
+    for(let k=i;k<nRows;k++) setRadioAnswer(prefix+k, 1);
+  }
+}
+// Task A: Risk Preferences
+const taskAProbs = [10,20,30,40,50,60,70,80,90,100];
+window.taskAChoice = function(rowIndex, idx){
+  monotoneTableChoice('taskA_', taskAProbs.length, rowIndex, idx, 'taskAOrderFlag', 'Option A', 'Option B');
+};
+addSection(sidx, `
+  <h1 class="sec-title">Block 1 &middot; Decision Tasks</h1>
+  <h2 class="part-title">Task A</h2>
+  <div class="instructions">Below are 10 rows. Each row offers a choice between two lotteries:
+    <ul style="margin:6px 0 6px 18px;padding:0;">
+      <li>Option A pays either Rs. 30 or Rs. 25.</li>
+      <li>Option B pays either Rs. 55 or Rs. 1.</li>
+    </ul>
+    The chance of winning the higher amount in each option changes from row to row, as shown in the table. In each row, choose either Option A or Option B.
+    <br><br>After you make all 10 choices, the computer will randomly pick one row for payment. It will then play the lottery you chose in that row, using the chances shown, to decide whether you win the higher or the lower amount. The outcome will be revealed at the end.
+    <br><br>Since any row could be the one that pays, choose carefully in every row.</div>
+  <table class="choicetable">
+    <thead><tr><th style="width:56px;">Row</th><th>Option A </th><th>Option B </th></tr></thead>
+    <tbody>
+      ${taskAProbs.map((p,i)=>`
+      <tr data-qid="taskA_${i}">
+        <td class="rownum">${i+1}</td>
+        <td class="opts"><label><input type="radio" name="taskA_${i}" value="A" onchange="taskAChoice(${i},0)"><span>${p}% chance Rs 30,<br>${100-p}% chance Rs 25</span></label></td>
+        <td class="opts"><label><input type="radio" name="taskA_${i}" value="B" onchange="taskAChoice(${i},1)"><span>${p}% chance Rs 55,<br>${100-p}% chance Rs 1</span></label></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  <div class="flag" id="taskAOrderFlag" style="display:none;"></div>
+  <div class="flag" id="taskAFlag" style="display:none;">Please answer every row before continuing.</div>
+  <div class="navrow"><button onclick="finishTaskA()">Continue to Task B</button></div>
+`);
+const SEC_TASKA = sidx; sidx++;
+window.finishTaskA = function(){
+  let complete = true; const resp = {};
+  taskAProbs.forEach((p,i)=>{
+    const card = document.querySelector(`[data-qid="taskA_${i}"]`);
+    const val = card.dataset.answered;
+    if(val===undefined || val==='') complete=false;
+    resp['row'+i] = val==='0' ? 'A' : (val==='1' ? 'B' : null);
+  });
+  if(!complete){ document.getElementById('taskAFlag').style.display='block'; return; }
+  // Step 1: randomly select which of the 10 rows will be played out for payment.
+  const chosenRow = Math.floor(Math.random()*10);
+  const chosenOption = resp['row'+chosenRow]; // 'A' or 'B'
+  const p = taskAProbs[chosenRow]; // probability (%) attached to the first-listed amount in that row
+  // Option A pays Rs 30 with probability p%, else Rs 25. Option B pays Rs 55 with probability p%, else Rs 1.
+  const highAmt = chosenOption === 'A' ? 30 : 55;
+  const lowAmt = chosenOption === 'A' ? 25 : 1;
+  // Step 2: play out the lottery implied by the chosen row/option to determine the actual payout.
+  const draw = Math.random()*100; // uniform draw on [0,100)
+  const wonHigh = draw < p;
+  const payoutAmount = wonHigh ? highAmt : lowAmt;
+  answers.taskA = {
+    responses: resp,
+    randomlySelectedRow: chosenRow,
+    chosenOption: chosenOption,
+    probabilityOfHighAmountPct: p,
+    highAmount: highAmt,
+    lowAmount: lowAmt,
+    randomDraw: Math.round(draw*100)/100,
+    payoutOutcome: wonHigh ? 'high' : 'low',
+    payoutAmount: payoutAmount
+  };
+  goTo(SEC_TASKA+1);
+};
+
+// Task B: Loss Aversion. 12 lotteries in two sets of six: base stakes (B1-B6) and four times the stakes (F1-F6).
+// Each set is shown as a table on its own page. Which set comes first is random (R.taskBStakeOrder, 50/50).
+// Within a set, rows are in order of increasing loss. Amounts are in Rs., not points.
+const TASKB_SETS = {
+  B: [{id:'B1',win:12,lose:3},{id:'B2',win:12,lose:6},{id:'B3',win:12,lose:9},{id:'B4',win:12,lose:12},{id:'B5',win:12,lose:15},{id:'B6',win:12,lose:18}],
+  F: [{id:'F1',win:48,lose:12},{id:'F2',win:48,lose:24},{id:'F3',win:48,lose:36},{id:'F4',win:48,lose:48},{id:'F5',win:48,lose:60},{id:'F6',win:48,lose:72}]
+};
+const TASKB_OFFERS = TASKB_SETS.B.concat(TASKB_SETS.F);
+const TASKB_BY_ID = {}; TASKB_OFFERS.forEach(o=>{ TASKB_BY_ID[o.id] = o; });
+function taskBSetOrder(){ return R.taskBStakeOrder === 'F-B' ? ['F','B'] : ['B','F']; }
+function taskBDisplayOrder(){ return taskBSetOrder().flatMap(s=>TASKB_SETS[s].map(o=>o.id)); }
+// Same rule as Task A: choosing Reject in a row also selects Reject in every row below it (larger losses);
+// Accept cannot be chosen below a row with Reject.
+window.taskBChoice = function(set, rowIndex, idx){
+  monotoneTableChoice('taskB_'+set, 6, rowIndex, idx, 'taskBOrderFlag_'+set, 'Accept', 'Reject');
+  const f = document.getElementById('taskBFlag_'+set); if(f) f.style.display='none';
+};
+function taskBSetComplete(set){
+  return [0,1,2,3,4,5].every(i=>{ const v = document.querySelector(`[data-qid="taskB_${set}${i}"]`).dataset.answered; return v!==undefined && v!==''; });
+}
+window.taskBNext = function(set, nextPage){
+  if(!taskBSetComplete(set)){ document.getElementById('taskBFlag_'+set).style.display='block'; return; }
+  if(nextPage === null) finishTaskB(); else showStagePage('taskB', nextPage);
+};
+function taskBTable(set, pageNo){
+  const last = pageNo === 2;
+  return `
+  <div class="qpage" data-stage="taskB" data-page="${pageNo}">
+    <h2 class="part-title">Task B</h2>
+    <p class="qcounter">Page ${pageNo} of 2</p>
+    <div class="instructions">In each row, you have a 50% chance of winning the amount shown and a 50% chance of losing the amount shown. Choose Accept or Reject in every row.</div>
+    <table class="choicetable">
+      <thead><tr><th style="width:56px;">Row</th><th>Lottery</th><th style="width:100px;">Accept</th><th style="width:100px;">Reject</th></tr></thead>
+      <tbody>
+        ${TASKB_SETS[set].map((o,i)=>`
+        <tr data-qid="taskB_${set}${i}">
+          <td class="rownum">${i+1}</td>
+          <td>50% chance you win <b>Rs. ${o.win}</b>, 50% chance you lose <b>Rs. ${o.lose}</b></td>
+          <td class="opts"><label><input type="radio" name="taskB_${set}${i}" value="Accept" onchange="taskBChoice('${set}',${i},0)"></label></td>
+          <td class="opts"><label><input type="radio" name="taskB_${set}${i}" value="Reject" onchange="taskBChoice('${set}',${i},1)"></label></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="flag" id="taskBOrderFlag_${set}" style="display:none;"></div>
+    <div class="flag" id="taskBFlag_${set}" style="display:none;">Please answer every row before continuing.</div>
+    <div class="pagernav"><span></span><button type="button" onclick="taskBNext('${set}', ${last ? 'null' : 2})">${last ? 'Continue' : 'Next page &rarr;'}</button></div>
+  </div>`;
+}
+addSection(sidx, `
+  <h1 class="sec-title">Block 1 &middot; Decision Tasks</h1>
+  <div class="qpage active" data-stage="taskB" data-page="0">
+    <h2 class="part-title">Task B</h2>
+    <div class="instructions">
+      For this task there are 12 lotteries, shown on two pages with six on each page. In each one, you have a 50% chance of winning and a 50% chance of losing an amount that differs from row to row. For each lottery, choose either Accept or Reject.
+      <br><br>After you make all 12 choices, the computer will randomly pick one lottery for payment.
+      <ul style="margin:6px 0 6px 18px;padding:0;">
+        <li>If you accepted that lottery, the computer will play it. If you win, the amount shown is added to your earnings. If you lose, the amount shown is subtracted from your earnings.</li>
+        <li>If you rejected that lottery, nothing is added or subtracted.</li>
+      </ul>
+      Whatever happens, you will always receive at least your participation fee of Rs. 100.
+      <br><br>Since any lottery could be the one that pays, choose carefully in every row.
+    </div>
+    <div class="pagernav"><span></span><button type="button" onclick="showStagePage('taskB',1)">Start &rarr;</button></div>
+  </div>
+  ${taskBSetOrder().map((set,k)=>taskBTable(set, k+1)).join('')}
+`);
+const SEC_TASKB = sidx; sidx++;
+window.finishTaskB = function(){
+  const sets = taskBSetOrder();
+  for(let k=0;k<2;k++){ if(!taskBSetComplete(sets[k])){ showStagePage('taskB', k+1); document.getElementById('taskBFlag_'+sets[k]).style.display='block'; return; } }
+  const resp = {}; const firstReject = {};
+  ['B','F'].forEach(set=>{
+    firstReject[set] = null;
+    TASKB_SETS[set].forEach((o,i)=>{
+      const v = document.querySelector(`[data-qid="taskB_${set}${i}"]`).dataset.answered;
+      resp[o.id] = v==='0' ? 'Accept' : 'Reject';
+      if(resp[o.id]==='Reject' && firstReject[set]===null) firstReject[set] = o.id;
+    });
+  });
+  const acceptedCount = set => TASKB_SETS[set].filter(o=>resp[o.id]==='Accept').length;
+  const highestAcceptedLoss = set => { const acc = TASKB_SETS[set].filter(o=>resp[o.id]==='Accept'); return acc.length ? acc[acc.length-1].lose : null; };
+  // Step 1: the computer picks one of the 12 lotteries at random for payment.
+  const display = taskBDisplayOrder();
+  const chosenId = TASKB_OFFERS[Math.floor(Math.random()*12)].id;
+  const offer = TASKB_BY_ID[chosenId];
+  const chosenDecision = resp[chosenId];
+  let randomDraw = null, payoutOutcome, payoutAmount;
+  if(chosenDecision === 'Accept'){
+    // Step 2: an accepted lottery is played out, 50/50.
+    randomDraw = Math.random()*100;
+    const won = randomDraw < 50;
+    payoutOutcome = won ? 'win' : 'lose';
+    payoutAmount = won ? offer.win : -offer.lose;
+  } else {
+    payoutOutcome = 'rejected'; payoutAmount = 0;
+  }
+  answers.taskB = {
+    responses: resp,
+    stakeOrder: R.taskBStakeOrder,
+    displayOrder: display.join(','),
+    acceptedBase: acceptedCount('B'),
+    acceptedFourTimes: acceptedCount('F'),
+    highestAcceptedLossBase: highestAcceptedLoss('B'),
+    highestAcceptedLossFourTimes: highestAcceptedLoss('F'),
+    randomlySelectedLottery: chosenId,
+    selectedLotteryPage: display.indexOf(chosenId) < 6 ? 1 : 2,
+    selectedLotteryRow: (display.indexOf(chosenId) % 6) + 1,
+    chosenDecision: chosenDecision,
+    winAmountForLottery: offer.win,
+    lossAmountForLottery: offer.lose,
+    randomDraw: randomDraw!==null ? Math.round(randomDraw*100)/100 : null,
+    payoutOutcome: payoutOutcome,
+    payoutAmount: payoutAmount
+  };
+  goToNextFrom(SEC_TASKB);
+};
+
+// ---------- INSTRUCTIONS BEFORE THE TWO ASSESSMENT TESTS (shown once, before Blocks 2 and 3) ----------
+addSection(sidx, `
+  <h1 class="sec-title">Assessment Tests</h1>
+  <div class="instructions" style="line-height:1.6;">
+    <p style="margin:0 0 10px;">You will now attempt <b>two assessment tests</b> of <b>10 questions each</b>.</p>
+    <p style="margin:0 0 10px;">You will earn points based on your answers in these tests. At the end, each point will be converted to money at the rate of <b>1 point = Rs. ${RULE.rsPerPoint}</b>.</p>
+    <p style="margin:0 0 10px;">Each test has a time limit of 18 minutes. A <b style="color:#d32f2f;">red timer</b> at the top right of the screen counts down from 18:00, and the test closes automatically when time runs out.</p>
+    <p style="margin:0;">Please read the instructions at the top of each test carefully.</p>
+  </div>
+  <div class="navrow"><button onclick="finishTestsIntro()">Continue</button></div>
+`);
+const SEC_TESTS_INTRO = sidx; sidx++;
+window.finishTestsIntro = function(){ goToNextFrom(SEC_TESTS_INTRO); };
+
+const MID_START = sidx;
+
+sidx = TEST_FIRST ? MID_START : MID_START + N_SCREENS_PEN;
+// ---------- BLOCK 2: SCORING RULE PAGE for the test without penalty ----------
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_NOPEN} &middot; Assessment Test</h1>
+  <div class="instructions warn">
+    <b>Your Scoring Rule for This Test:</b><br>
+    Correct answer = <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)}. Wrong answer and Skipped questions earn <b>0</b> points.
+    <br><br>You must choose any one of the four options A, B, C, D. If you keep any question blank, it will be considered as skipped and you will earn 0 points for that question.
+  </div>
+  <div class="navrow"><button onclick="goTo(${sidx+1})">Continue to Attention Check</button></div>
+`);
+sidx++;
+// ---------- BLOCK 2: ATTENTION CHECK before the test without penalty (3 questions, all must be correct) ----------
+// Q1 and the options list the values of all three rules, so the options do not reveal the rule.
+// Q3: 10 correct answers are worth Rs. 200 under every rule (10 x 1 x 20 = 10 x 4 x 5 = 10 x 10 x 2).
+const CCN_OPTS = { q1: [1, 4, 10, 0], q2: [0, -0.25, -1, -2.5], q3: [100, 200, 300, 400] };
+const CCN_TEXT = {
+  q1: 'Question 1<br>If you answer a question correctly, how many points will you receive?',
+  q2: 'Question 2<br>If you answer a question incorrectly, how many points will you receive?',
+  q3: 'Question 3<br>If you answer all 10 questions correctly, how much money will you make from this test?'
+};
+const ccnFmt = { q1: v=>(v>0?'+':(v<0?'\u2212':''))+Math.abs(v), q2: v=>(v>0?'+':(v<0?'\u2212':''))+Math.abs(v), q3: v=>'Rs. '+v };
+let ccnAttempt = 0;
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_NOPEN} &middot; Attention Check</h1>
+  <div class="instructions">For each of the following 3 questions, please choose any 1 option. <b>You must answer all attention check questions correctly to proceed to the next stage.</b></div>
+  <div id="ccnWrongBanner" class="instructions warn" style="display:none;background:#fbeaea;color:#8a3324;border-color:#e3a9a0;border-left-color:#c62828;"><b>You answered some questions incorrectly.</b> Please read about the correct answer below each question marked in red, reattempt those questions on this same screen and answer all of them correctly before you move to the next step.</div>
+  ${['q1','q2','q3'].map(q=>`<div class="card" data-qid="ccn_${q}">
+    <div class="qtext">${CCN_TEXT[q]}</div>
+    <div class="opts">${CCN_OPTS[q].map((v,i)=>`<label><input type="radio" name="ccn_${q}" onchange="ccnPick('${q}',${i})"><span>${ccnFmt[q](v)}</span></label>`).join('')}</div>
+    <div id="ccn_${q}_fb" style="display:none;margin-top:8px;padding:8px 12px;border-radius:3px;font-size:14px;"></div>
+  </div>`).join('')}
+  <div class="flag" id="ccnFlag" style="display:none;">Please answer all three questions.</div>
+  <div class="navrow"><button id="ccnSubmitBtn" onclick="submitAttentionNoPenalty()">Submit</button></div>
+`);
+const SEC_CC_NOPEN = sidx; sidx++;
+window.ccnPick = function(q, i){ selectOpt('ccn_'+q, i); document.getElementById('ccnFlag').style.display = 'none'; };
+window.submitAttentionNoPenalty = function(){
+  const picked = {};
+  for(const q of ['q1','q2','q3']){
+    const v = document.querySelector(`[data-qid="ccn_${q}"]`).dataset.answered;
+    if(v===undefined || v===''){ document.getElementById('ccnFlag').style.display = 'block'; return; }
+    picked[q] = CCN_OPTS[q][Number(v)];
+  }
+  ccnAttempt++;
+  const allTen = 10 * RULE.correct * RULE.rsPerPoint;
+  const ok = { q1: picked.q1 === RULE.correct, q2: picked.q2 === 0, q3: picked.q3 === allTen };
+  const isCorrect = ok.q1 && ok.q2 && ok.q3;
+  answers.attentionCheckNoPenalty = answers.attentionCheckNoPenalty || {};
+  answers.attentionCheckNoPenalty['attempt'+ccnAttempt] = { q1: picked.q1, q2: picked.q2, q3: picked.q3, correctByQuestion: ok, correct: isCorrect, at: new Date().toISOString() };
+  answers.attentionCheckNoPenalty.attempts = ccnAttempt;
+  answers.attentionCheckNoPenalty.passed = isCorrect;
+  const wrongMsg = {
+    q1: `Incorrect. Under your scoring rule, a correct answer earns <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)}. Please change your answer.`,
+    q2: `Incorrect. In this test, an incorrect answer gives <b>0</b> points. Please change your answer.`,
+    q3: `Incorrect. 10 correct answers give 10 &times; ${RULE.correct} = ${10*RULE.correct} points, and each point is worth <b>Rs. ${RULE.rsPerPoint}</b>. Please change your answer.`
+  };
+  ['q1','q2','q3'].forEach(q=>{
+    const fb = document.getElementById(`ccn_${q}_fb`);
+    fb.innerHTML = ok[q] ? 'Correct.' : wrongMsg[q];
+    fb.style.display = 'block';
+    fb.style.background = ok[q] ? '#e6f4ea' : '#fbeaea';
+    fb.style.color = ok[q] ? '#1e6b34' : '#8a3324';
+    fb.style.border = '1px solid ' + (ok[q] ? '#9fd3ad' : '#e3a9a0');
+  });
+  document.getElementById('ccnWrongBanner').style.display = isCorrect ? 'none' : 'block';
+  if(!isCorrect) window.scrollTo(0,0);
+  if(typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+  if(isCorrect){
+    const btn = document.getElementById('ccnSubmitBtn');
+    btn.textContent = 'Continue to Assessment';
+    btn.onclick = function(){ goTo(SEC_CC_NOPEN+1); beginStage1(); };
+    document.querySelectorAll(`#sec_${SEC_CC_NOPEN} input[type=radio]`).forEach(r=>r.disabled = true);
+  }
+};
+
+// ---------- BLOCK 2: ABILITY TEST (points for correct answers) ----------
+addSection(sidx, `
+  <span data-calc hidden></span>
+  <h1 class="sec-title">Block ${BL_NOPEN} &middot; Assessment Test</h1>
+  <div class="instructions">
+    This test contains 10 multiple-choice questions. For each question, select the single best answer by choosing any one of the four options A, B, C, or D.
+    <br><b>Scoring rule:</b> Correct answer = <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)}. Incorrect answer = <b>0</b> points.
+    <br>Each question appears on its own page; use the Next button to move through them.
+    <br><b>Time allowed: 18 minutes.</b> The red timer at the top right of the screen counts down from 18:00. When time runs out, the test closes automatically and your answers are submitted as they are.
+    <br><b>Calculator, paper and pen:</b> You may use the on-screen calculator (the &ldquo;Open Calculator&rdquo; button at the bottom right; it is not available on verbal questions) and a paper and pen if needed. Your screen is kept on while the survey is open, so it will not lock while you work on paper. <b style="color:#c62828;">Do not switch to another tab or window</b>: that will close your survey, and you will not be able to attempt it again.
+  </div>
+  ${renderPagedMCQ('stage1', orderedQuestions(STAGE1_QUESTIONS, R.orderStage1), {allowSkip:false}, 'finishStage1', 'Submit')}
+`);
+const SEC_STAGE1 = sidx; sidx++;
+function beginStage1(sec){ startTimer(sec!=null ? sec : 18*60, null, ()=>{ finishStage1(true); }); qlogStart('stage1'); }
+window.finishStage1 = function(auto){
+  stopTimer(); qlogStop('stage1', auto ? 'timeout' : 'submit');
+  const {result} = collectMCQ(STAGE1_QUESTIONS);
+  answers.stage1 = { responses: result, autoSubmitted: !!auto };
+  goTo(SEC_STAGE1+1);
+};
+
+// ---------- SECTION 2 (cont.): BELIEFS ABOUT STAGE 1 PERFORMANCE ----------
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_NOPEN} &middot; Your Performance</h1>
+  <div class="instructions"><b>You earn Rs. 20 if your estimate is within one of the actual number of questions you answered correctly in this test (for example, if you actually got 6 right, an estimate of 5, 6 or 7 earns Rs. 20).</b><br><br>Please answer the following question about your performance in this assessment test (i.e., the 10 questions test just attempted).</div>
+  <div class="card">
+    <div class="qtext">Out of the 10 questions in this test, how many do you think you answered correctly?</div>
+    I think I answered approximately <input type="number" id="confAbs" style="width:100px;display:inline-block;" min="0" max="10"> questions correctly out of 10.
+  </div>
+  <div class="flag" id="confFlag" style="display:none;">Please enter a whole number from 0 to 10.</div>
+  <div class="navrow"><button onclick="finishConfidence()">Continue</button></div>
+`);
+const SEC_CONFIDENCE = sidx; sidx++;
+window.finishConfidence = function(){
+  const abs = document.getElementById('confAbs').value;
+  const absNum = Number(abs);
+  if(abs===''||!Number.isInteger(absNum)||absNum<0||absNum>10){ document.getElementById('confFlag').style.display='block'; return; }
+  answers.confidence = { absoluteEstimate: absNum };
+  goToNextFrom(SEC_CONFIDENCE);
+};
+
+
+checkLayout(TEST_FIRST ? MID_START + N_SCREENS_NOPEN : MID_START + N_SCREENS_PEN + N_SCREENS_NOPEN, 'assessment test block');
+
+sidx = TEST_FIRST ? MID_START + N_SCREENS_NOPEN : MID_START;
+// ---------- BLOCK 3: ABILITY TEST WITH PENALTY (rule page with the penalty) ----------
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Assessment Test</h1>
+  <div class="instructions warn">
+    <b>Your Scoring Rule for This Test:</b><br>
+    Correct answer = <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)}. Wrong answer = <b>${ptsStr(RULE.wrong)}</b> ${ptWord(RULE.wrong)}. Skipped = <b>0</b> points.
+    <br><br>You must either choose any one of the four options A, B, C, D or tick the Skip box for every question. Skipping a question will not reward or cost you any score.
+    <br><b>Time allowed: 18 minutes.</b> The red timer at the top right of the screen counts down from 18:00. When time runs out, the test closes automatically and your answers are submitted as they are.
+  </div>
+  <div class="navrow"><button onclick="goTo(${sidx+1})">Continue to Attention Check</button></div>
+`);
+sidx++;
+
+// ---------- ATTENTION CHECK (formerly "Grading Rule Check") ----------
+// Four options per question. Q1 and Q2 list the values of all three rules, so the options do not reveal the rule.
+// Q4: total score of 10 / 40 / 100 points under Rule 1 / 2 / 3 is worth Rs. 200 under every rule.
+// After each Submit, every question shows its own feedback (green = correct, red = wrong, with the rule).
+// The participant must get all four right to continue; each attempt is recorded.
+const CC_OPTS = {
+  q1: [1, 4, 10, 0],
+  q2: [-0.25, -1, -2.5, 0],
+  q3: [0.25, -1, 2.5, 0],
+  q4: [100, 200, 300, 400]
+};
+const CC_Q4_POINTS = {1:10, 2:40, 3:100}[R.condition];
+let ccAttempt = 0;
+function fmtPts(v){ return (v>0?'+':(v<0?'−':'')) + Math.abs(v); }
+const CC_TEXT = {
+  q1: 'Question 1<br>If you answer a question correctly, how many points will you receive?',
+  q2: 'Question 2<br>If you answer a question incorrectly, how many points will you receive?',
+  q3: 'Question 3<br>If you skip a question, how many points will you receive?',
+  q4: `Question 4<br>If your total score is ${CC_Q4_POINTS} points, how much money will you make from this test?`
+};
+const CC_FMT = { q1: v=>fmtPts(v), q2: v=>fmtPts(v), q3: v=>fmtPts(v), q4: v=>'Rs. '+v };
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Attention Check</h1>
+  <div class="instructions">For each of the following 4 questions, please choose any 1 option. <b>You must answer all attention check questions correctly to proceed to the next stage.</b></div>
+  <div id="ccWrongBanner" class="instructions warn" style="display:none;background:#fbeaea;color:#8a3324;border-color:#e3a9a0;border-left-color:#c62828;"><b>You answered some questions incorrectly.</b> Please read about the correct answer below each question marked in red, reattempt those questions on this same screen and answer all of them correctly before you move to the next step.</div>
+  ${['q1','q2','q3','q4'].map(q=>`<div class="card" data-qid="cc_${q}">
+    <div class="qtext">${CC_TEXT[q]}</div>
+    <div class="opts">${CC_OPTS[q].map((v,i)=>`<label><input type="radio" name="cc_${q}" onchange="ccPick('${q}',${i})"><span>${CC_FMT[q](v)}</span></label>`).join('')}</div>
+    <div class="cc-fb" id="cc_${q}_fb" style="display:none;margin-top:8px;padding:8px 12px;border-radius:3px;font-size:14px;"></div>
+  </div>`).join('')}
+  <div class="flag" id="ccFlag" style="display:none;">Please answer all four questions.</div>
+  <div class="navrow"><button id="ccSubmitBtn" onclick="submitComprehensionCheck()">Submit</button></div>
+`);
+const SEC_COMPCHECK = sidx; sidx++;
+window.ccPick = function(q, i){
+  selectOpt('cc_'+q, i);
+  document.getElementById('ccFlag').style.display = 'none';
+};
+function ccShowFeedback(q, ok){
+  const fb = document.getElementById(`cc_${q}_fb`);
+  const wrongMsg = {
+    q1: `Incorrect. Under your scoring rule, a correct answer earns <b>${fmtPts(RULE.correct)}</b> ${ptWord(RULE.correct)}. Please change your answer.`,
+    q2: `Incorrect. Under your scoring rule, an incorrect answer gives <b>${fmtPts(RULE.wrong)}</b> ${ptWord(RULE.wrong)}. Please change your answer.`,
+    q3: `Incorrect. A skipped question gives <b>0</b> points. Please change your answer.`,
+    q4: `Incorrect. Each point is worth <b>Rs. ${RULE.rsPerPoint}</b>, so ${CC_Q4_POINTS} points are worth Rs. ${CC_Q4_POINTS} &times; ${RULE.rsPerPoint}. Please change your answer.`
+  }[q];
+  fb.innerHTML = ok ? 'Correct.' : wrongMsg;
+  fb.style.display = 'block';
+  fb.style.background = ok ? '#e6f4ea' : '#fbeaea';
+  fb.style.color = ok ? '#1e6b34' : '#8a3324';
+  fb.style.border = '1px solid ' + (ok ? '#9fd3ad' : '#e3a9a0');
+}
+window.submitComprehensionCheck = function(){
+  const picked = {};
+  for(const q of ['q1','q2','q3','q4']){
+    const v = document.querySelector(`[data-qid="cc_${q}"]`).dataset.answered;
+    if(v===undefined || v===''){ document.getElementById('ccFlag').style.display = 'block'; return; }
+    picked[q] = CC_OPTS[q][Number(v)];
+  }
+  ccAttempt++;
+  const ok = {
+    q1: picked.q1 === RULE.correct,
+    q2: picked.q2 === RULE.wrong,
+    q3: picked.q3 === 0,
+    q4: picked.q4 === CC_Q4_POINTS * RULE.rsPerPoint
+  };
+  const isCorrect = ok.q1 && ok.q2 && ok.q3 && ok.q4;
+  answers.comprehensionCheck['attempt'+ccAttempt] = { q1: picked.q1, q2: picked.q2, q3: picked.q3, q4: picked.q4, q4Points: CC_Q4_POINTS, correctByQuestion: ok, correct: isCorrect, at: new Date().toISOString() };
+  answers.comprehensionCheck.attempts = ccAttempt;
+  answers.comprehensionCheck.passed = isCorrect;
+  ['q1','q2','q3','q4'].forEach(q=>ccShowFeedback(q, ok[q]));
+  document.getElementById('ccWrongBanner').style.display = isCorrect ? 'none' : 'block';
+  if(!isCorrect) window.scrollTo(0,0);
+  if(typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+  if(isCorrect){
+    const btn = document.getElementById('ccSubmitBtn');
+    btn.textContent = 'Continue to Assessment';
+    btn.onclick = function(){ goTo(SEC_COMPCHECK+1); beginStage2(); };
+    document.querySelectorAll(`#sec_${SEC_COMPCHECK} input[type=radio]`).forEach(r=>r.disabled = true);
+  }
+};
+
+// ---------- SECTION 4 MAIN: STAGE 2 ASSESSMENT ----------
+addSection(sidx, `
+  <span data-calc hidden></span>
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Assessment Test</h1>
+  <div class="instructions">
+    <b>Scoring rule:</b> Correct answer = <b>${ptsStr(RULE.correct)}</b> ${ptWord(RULE.correct)}. Wrong answer = <b>${ptsStr(RULE.wrong)}</b> ${ptWord(RULE.wrong)}. Skipped = <b>0</b> points.
+    <br>Each of the 10 questions appears on a separate page. For each question, either choose one of the four options (A, B, C or D) or tick the Skip box. You can go back to any question at any time and change your answer. If you leave a question without choosing an option or ticking Skip, it will be counted as a Skip at the end.
+    <br><b>Time allowed: 18 minutes.</b> The red timer at the top right of the screen counts down from 18:00. When time runs out, the test closes automatically and your answers are submitted as they are.
+    <br><b>Calculator, paper and pen:</b> You may use the on-screen calculator (the &ldquo;Open Calculator&rdquo; button at the bottom right; it is not available on verbal questions) and a paper and pen if needed. Your screen is kept on while the survey is open, so it will not lock while you work on paper. <b style="color:#c62828;">Do not switch to another tab or window</b>: that will close your survey, and you will not be able to attempt it again.
+  </div>
+  ${renderPagedMCQ('stage2', orderedQuestions(STAGE2_QUESTIONS, R.orderStage2), {allowSkip:true}, 'finishStage2', 'Submit')}
+`);
+const SEC_STAGE2 = sidx; sidx++;
+function beginStage2(sec){ startTimer(sec!=null ? sec : 18*60, null, ()=>finishStage2(true)); qlogStart('stage2'); }
+window.finishStage2 = function(auto){
+  stopTimer(); qlogStop('stage2', auto ? 'timeout' : 'submit');
+  const {result} = collectMCQ(STAGE2_QUESTIONS);
+  answers.stage2 = { responses: result, autoSubmitted: !!auto };
+  goTo(SEC_STAGE2+1);
+};
+
+// ---------- BLOCK 3 (cont.): CONFIDENCE TASK — confidence on every question; robot rule on ONE randomly chosen question ----------
+// Shown right after the penalty test. Screen 1: plain explanation, worked example and one unpaid practice report
+// with feedback. Screen 2: every penalty-test question, one per page - first those skipped or not reached (an answer
+// is required; Rs. 10 per correct one), then those answered (answer locked). A confidence report is required on every
+// question; after submission one question (R.stage3PaidQuestion) is paid under the robot rule.
+const STAGE3_WIN_AMOUNT = 50;      // Rs. won under the robot rule
+const STAGE3_NEW_ANSWER_PAY = 10;  // Rs. per correct answer to a question skipped / not reached in the test
+const STAGE3_TIME_LIMIT_SEC = 5*60;
+const S3_PRACTICE = { text: 'Which of these numbers is a prime number?', opts: ['21', '27', '29', '33'], ans: 2 };
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Review Task</h1>
+  <div class="instructions">
+    <b>This is a chance to earn extra money.</b> Anything you earn here is <b>added on top of</b> your earnings from the assessment tests. Your test answers and points are final and do not change.
+    <br><br><b>What you will do.</b> You will see the questions from the test you just took again, one per page.
+    <ul style="margin:8px 0 8px 18px;padding:0;">
+      <li><b>Questions you skipped or did not reach:</b> choose an answer now. You earn <b>Rs. ${STAGE3_NEW_ANSWER_PAY}</b> for each correct one.</li>
+      <li><b>Questions you answered:</b> your answer is shown and cannot be changed.</li>
+      <li><b>On every question:</b> tell us how sure you are that the answer is correct, from 0 to 100 percent.</li>
+    </ul>
+    <b>How the confidence answer is paid (up to Rs. ${STAGE3_WIN_AMOUNT}).</b> At the end, the computer picks <b>one question at random</b> and a robot whose accuracy is a random number from 0 to 100 percent.
+    <ul style="margin:8px 0 8px 18px;padding:0;">
+      <li>If the robot&rsquo;s accuracy is <b>higher</b> than the confidence you gave, the robot answers for you: you win Rs. ${STAGE3_WIN_AMOUNT} with a chance equal to the robot&rsquo;s accuracy.</li>
+      <li>Otherwise, your own answer counts: you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
+    </ul>
+    <b>Your best strategy is simply to give your honest confidence on every question.</b>
+  </div>
+  <div class="card">
+    <div class="qtext"><b>Example</b></div>
+    You think your answer is 70% likely to be correct, so you enter <b>70</b>.
+    <ul style="margin:8px 0 8px 18px;padding:0;">
+      <li>Robot accuracy <b>85%</b> (higher than 70): the robot answers, and you win Rs. ${STAGE3_WIN_AMOUNT} with an 85% chance.</li>
+      <li>Robot accuracy <b>40%</b> (not higher than 70): your own answer counts, and you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
+    </ul>
+  </div>
+  <div class="card" data-qid="s3prac">
+    <div class="qtext"><b>Practice report</b> (not paid)<br>${S3_PRACTICE.text}</div>
+    <div class="opts">${S3_PRACTICE.opts.map((o,oi)=>`<label><input type="radio" name="s3prac" onchange="selectOpt('s3prac',${oi})"><span>${['A','B','C','D'][oi]}. ${o}</span></label>`).join('')}</div>
+  </div>
+  <div class="card">
+    <div class="qtext">How confident are you (0 to 100 percent) that the answer you selected above is correct?</div>
+    <input type="number" id="s3pracConf" min="0" max="100" step="1" style="width:110px;display:inline-block;"> %
+    <div style="margin-top:12px;"><button type="button" class="secondary" onclick="checkStage3Practice()">Check my practice report</button></div>
+    <div id="s3pracFeedback" class="instructions" style="display:none;margin-top:12px;"></div>
+  </div>
+  <div class="instructions"><b>Time allowed: 5 minutes.</b> The timer starts when you click &ldquo;Begin&rdquo;. When time runs out, this task is submitted automatically. Any question left without an answer earns Rs. 0, and if the randomly picked question has no confidence (or no answer), the confidence payment is Rs. 0.</div>
+  <div class="flag" id="s3pracFlag" style="display:none;"></div>
+  <div class="navrow"><button onclick="enterStage3()">Begin</button></div>
+`);
+const SEC_STAGE3_INTRO = sidx; sidx++;
+
+addSection(sidx, `
+  <span data-calc hidden></span>
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Review Task</h1>
+  <div id="stage3Container"></div>
+`);
+const SEC_STAGE3 = sidx; sidx++;
+function beginStage3(sec){ startTimer(sec!=null ? sec : STAGE3_TIME_LIMIT_SEC, null, ()=>finishStage3(true)); qlogStart('stage3'); }
+
+window.checkStage3Practice = function(){
+  const flag = document.getElementById('s3pracFlag'); flag.style.display = 'none';
+  const ansRaw = document.querySelector('.card[data-qid="s3prac"]').dataset.answered;
+  const confRaw = document.getElementById('s3pracConf').value.trim();
+  const c = Number(confRaw);
+  if(ansRaw===undefined || ansRaw==='' || confRaw==='' || !Number.isFinite(c) || c<0 || c>100){
+    flag.textContent = 'For the practice report, choose an answer and enter a confidence from 0 to 100.';
+    flag.style.display = 'block'; return;
+  }
+  const chosen = Number(ansRaw), correct = (chosen === S3_PRACTICE.ans);
+  const r = Math.round(Math.random()*100);   // practice robot accuracy (whole number, for readability)
+  const robot = r > c;
+  let msg = `<b>Practice result.</b> You stated a confidence of <b>${c}%</b>. The robot&rsquo;s accuracy came out at <b>${r}%</b>. `;
+  if(robot){
+    msg += `This is above ${c}%, so the robot would answer for you, and you would win Rs. ${STAGE3_WIN_AMOUNT} with a ${r}% chance.`;
+  } else {
+    msg += `This is not above ${c}%, so your own answer would count. Your answer (${S3_PRACTICE.opts[chosen]}) is ${correct ? 'correct' : 'not correct'} (the correct answer is ${S3_PRACTICE.opts[S3_PRACTICE.ans]}), so you would ${correct ? `win Rs. ${STAGE3_WIN_AMOUNT}` : 'win nothing'}.`;
+  }
+  msg += `<br><br>This was only practice and does not affect your earnings. You may change your practice report and check again, or click &ldquo;Begin&rdquo; below.`;
+  const fb = document.getElementById('s3pracFeedback'); fb.innerHTML = msg; fb.style.display = 'block';
+  const prev = answers.stage3Practice || {};
+  answers.stage3Practice = { chosen: S3_PRACTICE.opts[chosen], correct: correct, confidence: c, robotAccuracy: r, robotAnswered: robot, attempts: (prev.attempts||0) + 1 };
+  if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
+};
+window.enterStage3 = function(){
+  if(!answers.stage3Practice){
+    const flag = document.getElementById('s3pracFlag');
+    flag.textContent = 'Please complete the practice report first: choose an answer, enter your confidence and click “Check my practice report”.';
+    flag.style.display = 'block'; return;
+  }
+  renderStage3();
+  goTo(SEC_STAGE3);
+  beginStage3();
+};
+
+function stage2StatusFor(q){
+  const r = (answers.stage2 && answers.stage2.responses || {})[q.id] || {};
+  if(r.chosen !== null && r.chosen !== undefined) return { status:'answered', chosen:r.chosen };
+  return { status: r.skipped ? 'skipped' : 'not_reached', chosen:null };
+}
+// Questions on the confidence-task screen: the randomly chosen one + every skipped / not-reached one.
+let STAGE3_LIST = [];
+function stage3List(){
+  // Every Stage 2 question: first those skipped or not reached, then those answered,
+  // each group in this participant's random Stage 3 order (R.orderStage3).
+  const all = orderedQuestions(STAGE2_QUESTIONS, R.orderStage3);
+  const open = all.filter(q => stage2StatusFor(q).status !== 'answered');
+  const done = all.filter(q => stage2StatusFor(q).status === 'answered');
+  return open.concat(done).map((q,i) => Object.assign({}, q, { num: i+1 }));
+}
+function renderStage3(){
+  const letters = ['A','B','C','D'];
+  STAGE3_LIST = stage3List();
+  const n = STAGE3_LIST.length;
+  const html = STAGE3_LIST.map((q,i)=>{
+    const st = stage2StatusFor(q);
+    const qid = q.id + '_s3';
+    const locked = st.status === 'answered';
+    const isPaid = q.id === R.stage3PaidQuestion;
+    const note = locked
+      ? `<div class="footnote" style="margin:0 0 8px;">This is your answer from the assessment test. It cannot be changed.</div>`
+      : `<div class="footnote" style="margin:0 0 8px;color:var(--warn);">You ${st.status==='skipped'?'skipped':'did not reach'} this question in the assessment test. Please choose an answer now (Rs. ${STAGE3_NEW_ANSWER_PAY} if correct).</div>`;
+    const optsHtml = q.opts.map((o,oi)=>{
+      const isChosen = locked && st.chosen === oi;
+      return `<label class="${isChosen?'checked':''}" style="${locked?'cursor:default;':''}${locked && !isChosen?'opacity:.55;':''}"><input type="radio" name="${qid}" value="${oi}" ${isChosen?'checked':''} ${locked?'disabled':`onchange="selectOpt('${qid}',${oi})"`}><span>${letters[oi]}. ${o}</span></label>`;
+    }).join('');
+    const prevLocked = i>0 && stage2StatusFor(STAGE3_LIST[i-1]).status === 'answered';
+    const banner = (i===0 && !locked)
+      ? `<div class="instructions warn" style="padding:8px 14px;margin:10px 0;"><b>Questions you skipped or did not reach.</b> Choose an answer and state your confidence.</div>`
+      : ((locked && (i===0 || !prevLocked))
+        ? `<div class="instructions" style="padding:8px 14px;margin:10px 0;"><b>Questions you answered in the test.</b> State your confidence in the answer shown.</div>` : '');
+    const confCard = `<div class="card">
+        <div class="qtext">How confident are you (0 to 100 percent) that the answer you selected above is correct?</div>
+        <input type="number" id="s3conf_${q.id}" min="0" max="100" step="1" style="width:110px;display:inline-block;"> %
+      </div>`;
+    const prevBtn = (ALLOW_BACK_NAVIGATION && i>0)
+      ? `<button type="button" class="secondary" onclick="showStagePage('stage3',${i-1})">&larr; Previous</button>`
+      : `<span></span>`;
+    const nextBtn = (i<n-1)
+      ? `<button type="button" onclick="stage3Next(${i})">Next &rarr;</button>`
+      : `<button type="button" onclick="finishStage3()">Submit</button>`;
+    return `<div class="qpage${i===0?' active':''}" data-stage="stage3" data-page="${i}">
+      <h2 class="part-title">${q.part}</h2>
+      <p class="qcounter">Question ${i+1} of ${n}</p>
+      ${banner}
+      <div class="card" data-qid="${qid}" ${locked?`data-answered="${st.chosen}"`:''}>
+        <div class="qtext"><span class="qnum">Q${q.num}</span>${q.html?q.html:q.text}</div>
+        ${note}
+        <div class="opts">${optsHtml}</div>
+      </div>
+      ${confCard}
+      <div class="flag" id="s3flag_${i}" style="display:none;"></div>
+      <div class="pagernav">${prevBtn}${nextBtn}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('stage3Container').innerHTML = html;
+  stagePageIndex.stage3 = 0;
+}
+function stage3PageProblem(i){
+  const q = STAGE3_LIST[i];
+  const card = document.querySelector(`[data-qid="${q.id}_s3"]`);
+  const ans = card ? card.dataset.answered : undefined;
+  if(ans === undefined || ans === '') return 'Please choose an answer for this question.';
+  {
+    const raw = document.getElementById('s3conf_'+q.id).value.trim();
+    const v = Number(raw);
+    if(raw === '' || !Number.isFinite(v) || v < 0 || v > 100) return 'Please enter your confidence as a number from 0 to 100.';
+  }
+  return null;
+}
+window.stage3Next = function(i){
+  const msg = stage3PageProblem(i);
+  const flag = document.getElementById('s3flag_'+i);
+  if(msg){ flag.textContent = msg; flag.style.display = 'block'; return; }
+  flag.style.display = 'none';
+  showStagePage('stage3', i+1);
+};
+window.finishStage3 = function(auto){
+  if(!auto){
+    for(let i=0;i<STAGE3_LIST.length;i++){
+      const msg = stage3PageProblem(i);
+      if(msg){
+        showStagePage('stage3', i);
+        const flag = document.getElementById('s3flag_'+i);
+        flag.textContent = msg; flag.style.display = 'block';
+        return;
+      }
+    }
+  }
+  stopTimer(); qlogStop('stage3', auto ? 'timeout' : 'submit');
+  const items = {};
+  let newAnswered = 0, newCorrect = 0, paid = null;
+  STAGE3_LIST.forEach(q=>{
+    const st = stage2StatusFor(q);
+    const ansRaw = document.querySelector(`[data-qid="${q.id}_s3"]`).dataset.answered;
+    const chosen = (ansRaw === undefined || ansRaw === '') ? null : Number(ansRaw);
+    const isCorrect = chosen !== null && chosen === q.ans;
+    const isPaid = q.id === R.stage3PaidQuestion;
+    // Confidence is collected for every question; only the randomly picked one is paid.
+    const el = document.getElementById('s3conf_'+q.id);
+    const raw = el ? el.value.trim() : ''; const v = Number(raw);
+    const confidence = (raw === '' || !Number.isFinite(v) || v < 0 || v > 100) ? null : v;
+    let newAnswerPay = 0;
+    if(st.status !== 'answered'){ newAnswered++; if(isCorrect){ newCorrect++; newAnswerPay = STAGE3_NEW_ANSWER_PAY; } }
+    items[q.id] = { stage2Status: st.status, chosen: chosen, correct: q.ans, isCorrect: isCorrect,
+                    randomlyChosenForConfidence: isPaid, confidence: confidence, newAnswerPayout: newAnswerPay };
+    if(isPaid){
+      if(chosen === null || confidence === null){
+        // Left incomplete when the timer ran out: earns Rs. 0, no robot draw.
+        paid = { question: q.id, incomplete: true, confidence: confidence, ownCorrect: isCorrect,
+                 robotAccuracy: null, robotAnswered: null, robotDraw: null, won: false };
+      } else {
+        const robotAccuracy = Math.round(Math.random()*10000)/100;    // uniform on [0,100], 2 d.p.
+        const robotAnswers = robotAccuracy > confidence;
+        let robotDraw = null, won;
+        if(robotAnswers){ robotDraw = Math.round(Math.random()*10000)/100; won = robotDraw < robotAccuracy; }
+        else { won = isCorrect; }
+        paid = { question: q.id, incomplete: false, confidence: confidence, ownCorrect: isCorrect,
+                 robotAccuracy: robotAccuracy, robotAnswered: robotAnswers, robotDraw: robotDraw, won: won };
+      }
+    }
+  });
+  const itemsById = {};
+  STAGE2_QUESTIONS.forEach(q=>{ if(items[q.id]) itemsById[q.id] = items[q.id]; });
+  answers.stage3 = {
+    paidQuestion: R.stage3PaidQuestion,
+    paidQuestionPosition: STAGE3_LIST.findIndex(q=>q.id===R.stage3PaidQuestion)+1,
+    shownQuestions: STAGE3_LIST.map(q=>q.id),
+    items: itemsById,
+    newlyAnsweredCount: newAnswered,
+    newlyAnsweredCorrect: newCorrect,
+    newAnswerPayTotal: newCorrect * STAGE3_NEW_ANSWER_PAY,
+    confidenceTask: paid,
+    confidencePayTotal: (paid && paid.won) ? STAGE3_WIN_AMOUNT : 0,
+    practice: answers.stage3Practice || null,
+    autoSubmitted: !!auto,
+    completedAt: new Date().toISOString()
+  };
+  goTo(SEC_STAGE3+1);
+};
+
+// ---------- BLOCK 3 (end): CHOICE TASK, 11 options scored under the participant's own rule ----------
+// Win chances 10,15,...,55 percent, then a 90 percent attention check. Declining scores 0.
+// One decision is paid; its points are added to the Stage 2 (Section 4) points before conversion to Rs.
+const GAMBLE_PROBS = [90,55,50,45,40,35,30,25,20,15,10];   // row 1 (90%) is the attention check
+addSection(sidx, `
+  <h1 class="sec-title">Block ${BL_PEN} &middot; Choice Task</h1>
+  <div class="instructions">
+    For each row, choose <b>Accept</b> or <b>Decline</b>.
+    <br><br>At the end, <b>one row is picked at random</b>. If you accepted that row, it is played out: if you win, the points are <b>added to</b> your score in this block&rsquo;s assessment test; if you lose, they are <b>deducted from</b> it. If you declined that row, your score does not change (0 points).
+    <br><br>If you decline every row, you get 0 points from this task.
+  </div>
+  <table class="choicetable">
+    <thead><tr><th style="width:56px;">Row</th><th>Option</th><th style="width:100px;">Accept</th><th style="width:100px;">Decline</th></tr></thead>
+    <tbody>
+      ${GAMBLE_PROBS.map((g,i)=>`
+      <tr data-qid="gamble_${i}">
+        <td class="rownum">${i+1}</td>
+        <td>${g}% chance you win ${ptsStr(RULE.correct)} ${ptWord(RULE.correct)}, ${100-g}% chance you lose ${Math.abs(RULE.wrong)} ${ptWord(RULE.wrong)}</td>
+        <td class="opts"><label><input type="radio" name="gamble_${i}" onchange="gambleChoice(${i},0)"></label></td>
+        <td class="opts"><label><input type="radio" name="gamble_${i}" onchange="gambleChoice(${i},1)"></label></td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  <div class="flag" id="gambleOrderFlag" style="display:none;"></div>
+  <div class="flag" id="gambleFlag" style="display:none;">Please answer every row before continuing.</div>
+  <div class="navrow"><button onclick="finishGambleTask()">Continue</button></div>
+`);
+const SEC_GAMBLE = sidx; sidx++;
+// Decline on a row also declines every row below it. A row can be switched (back) to Accept
+// only if no row above it is declined, so a declined row is never followed by an accepted one.
+window.gambleChoice = function(i, idx){
+  monotoneTableChoice('gamble_', GAMBLE_PROBS.length, i, idx, 'gambleOrderFlag', 'Accept', 'Decline');
+};
+window.finishGambleTask = function(){
+  let complete = true; const resp = {};
+  GAMBLE_PROBS.forEach((g,i)=>{
+    const val = document.querySelector(`[data-qid="gamble_${i}"]`).dataset.answered;
+    if(val===undefined||val==='') complete=false;
+    resp['row'+i] = val==='0' ? 'Accept' : (val==='1' ? 'Decline' : null);
+  });
+  if(!complete){ document.getElementById('gambleFlag').style.display='block'; return; }
+  // Rows with 10-55% win chance (the 90% attention-check row is excluded), in on-screen order.
+  const mainRows = GAMBLE_PROBS.map((g,i)=>({g,i})).filter(r=>r.g!==90);
+  // Lowest win chance (among 10-55%) at which the participant accepts; null if she never accepts.
+  const accepted = mainRows.filter(r=>resp['row'+r.i]==='Accept').map(r=>r.g);
+  const threshold = accepted.length ? Math.min(...accepted) : null;
+  // Number of switches between Accept/Decline across those ten rows (1 or 0 = consistent cutoff).
+  let switches = 0;
+  for(let k=1;k<mainRows.length;k++){ if(resp['row'+mainRows[k].i]!==resp['row'+mainRows[k-1].i]) switches++; }
+  const row = Math.floor(Math.random()*GAMBLE_PROBS.length);
+  const winPct = GAMBLE_PROBS[row];
+  const decision = resp['row'+row];
+  let draw = null, outcome = 'declined', points = 0;
+  if(decision === 'Accept'){
+    draw = Math.round(Math.random()*10000)/100;   // uniform on [0,100), 2 d.p.
+    const won = draw < winPct;
+    outcome = won ? 'win' : 'loss';
+    points = won ? RULE.correct : RULE.wrong;
+  }
+  answers.gambleTask = {
+    condition: R.condition,
+    winProbabilitiesPct: GAMBLE_PROBS,
+    responses: resp,
+    lowestAcceptedPct: threshold,
+    switchesAcross10to55: switches,
+    attentionCheckAccepted: resp['row'+GAMBLE_PROBS.indexOf(90)] === 'Accept',
+    randomlySelectedRow: row,
+    selectedWinPct: winPct,
+    selectedDecision: decision,
+    randomDraw: draw,
+    outcome: outcome,
+    points: points
+  };
+  goToNextFrom(SEC_GAMBLE);
+};
+
+checkLayout(TEST_FIRST ? MID_START + N_SCREENS_NOPEN + N_SCREENS_PEN : MID_START + N_SCREENS_PEN, 'penalty block');
+
+sidx = MID_START + N_SCREENS_NOPEN + N_SCREENS_PEN;
+// ---------- BLOCK 4: BERLIN NUMERACY TEST (one question per page, calculator; Rs. 10 per correct answer) ----------
+const BNT_QUESTIONS = [
+  {id:'BNT1', key:'a', part:'Additional Questions', html:`Imagine we are throwing a five-sided die 50 times. On average, out of 50 throws, how many times would this five-sided die show an odd number (1, 3, or 5)?`, opts:['20 times','25 times','30 times','35 times'], ans:2},
+  {id:'BNT2', key:'b', part:'Additional Questions', html:`Out of 1000 people in a small town, 500 are members of a choir. Out of these 500 members, 100 are men. Out of the 500 inhabitants who are not in the choir, 300 are men. What is the probability that a randomly drawn man is a member of the choir?`, opts:['20%','25%','40%','50%'], ans:1},
+  {id:'BNT3', key:'c', part:'Additional Questions', html:`Imagine we are throwing a loaded die (6 sides). The probability that the die shows a 6 is twice as high as the probability of each of the other numbers. On average, out of 70 throws, how many times would the die show the number 6?`, opts:['10 times','12 times','20 times','30 times'], ans:2},
+  {id:'BNT4', key:'d', part:'Additional Questions', html:`In a forest 20% of mushrooms are red, 50% brown and 30% white. A red mushroom is poisonous with a probability of 20%. A mushroom that is not red is poisonous with a probability of 5%. What is the probability that a poisonous mushroom in the forest is red?`, opts:['4%','20%','50%','80%'], ans:2}
+];
+const BNT_PAY = 10;
+const SEC_BNT = sidx;
+addSection(sidx, `
+  <span data-calc hidden></span>
+  <h1 class="sec-title">Block 4 &middot; Additional Questions</h1>
+  ${renderPagedMCQ('bnt', BNT_QUESTIONS.map((q,i)=>Object.assign({}, q, {num:i+1})), {allowSkip:false, noNav:true}, 'finishBNT', 'Continue', `
+  <div class="instructions">Please answer the following four questions. Each question appears on its own page, and all four must be answered. You earn <b>Rs. ${BNT_PAY}</b> for each correct answer; an incorrect answer earns nothing and costs nothing. You may use the on-screen calculator.</div>`)}
+  <div class="flag" id="bntFlag" style="display:none;"></div>
+`);
+sidx++;
+window.finishBNT = function(){
+  const missing = BNT_QUESTIONS.map((q,i)=>({q,i})).filter(({q})=>{
+    const v = document.querySelector(`.card[data-qid="${q.id}"]`).dataset.answered;
+    return v===undefined || v==='';
+  });
+  const flag = document.getElementById('bntFlag');
+  if(missing.length){
+    showStagePage('bnt', missing[0].i);
+    flag.textContent = 'Please answer every question before continuing. Still to answer: question ' + missing.map(m=>m.i+1).join(', ') + '.';
+    flag.style.display = 'block'; return;
+  }
+  flag.style.display = 'none';
+  const berlin = {};
+  BNT_QUESTIONS.forEach(q=>{
+    const idx = Number(document.querySelector(`.card[data-qid="${q.id}"]`).dataset.answered);
+    berlin[q.key] = q.opts[idx];
+    berlin[q.key+'_correct'] = (idx === q.ans);
+  });
+  berlin.score = BNT_QUESTIONS.filter(q=>berlin[q.key+'_correct']).length;
+  answers.background = Object.assign({}, answers.background, { berlin: berlin });
+  goTo(SEC_BNT+1);
+};
+
+
+
+// ---------- BLOCK 4 (cont.): POST-TEST QUESTIONS (after the numeracy questions, before demographics) ----------
+function likertRow(id, text){
+  return `<div class="likert-row" data-likert="${id}">
+    <div style="max-width:55%;">${id}. ${text}</div>
+    <div class="likert-scale">
+      ${[1,2,3,4,5,6,7].map(n=>`<label><input type="radio" name="post_${id}" value="${n}" onchange="likertSet('${id}',${n})">${n}</label>`).join('')}
+    </div>
+  </div>`;
+}
+// Each item has its own 7-point labelled scale, listed from the strongest option down.
+// Stored value: 7 = first (strongest) option ... 1 = last option, so higher always means
+// larger penalties / more worry / skipping felt safer (same direction as the old 1-7 agreement items).
+const postSurveyItems = [
+  {id:'1', text:'How large did the penalties for wrong answers in this test feel to you?',
+   opts:['Extremely large','Very large','Large','Neither large nor small','Small','Very small','Extremely small']},
+  {id:'2', text:'How worried were you about losing points for wrong answers?',
+   opts:['Extremely worried','Very worried','Quite worried','Moderately worried','Somewhat worried','Slightly worried','Not at all worried']},
+  {id:'3', text:'Compared with answering and risking a wrong answer, how safe did skipping a question feel?',
+   opts:['Much safer','Safer','Slightly safer','Equally safe','Slightly less safe','Less safe','Much less safe']}
+];
+addSection(sidx, `
+  <h1 class="sec-title">Block 4 &middot; Post-Test Questions</h1>
+  <div class="instructions">Please answer the following three questions based on your experience in the assessment test in Block ${BL_PEN}, where wrong answers lost points.</div>
+  ${postSurveyItems.map(it=>`<div class="card" data-likert="${it.id}">
+    <div class="qtext">${it.id}. ${it.text}</div>
+    <div class="hscale">${it.opts.map((o,i)=>`<label><input type="radio" name="post_${it.id}" value="${7-i}" onchange="likertSet('${it.id}',${7-i})"><span>${o}</span></label>`).join('')}</div>
+  </div>`).join('')}
+  <div class="flag" id="postSurveyFlag" style="display:none;">Please answer all three questions.</div>
+  <div class="navrow"><button onclick="finishPostSurvey()">Continue</button></div>
+`);
+const SEC_POSTSURVEY = sidx; sidx++;
+const postSurveyVals = {};
+window.likertSet = function(id, val){ postSurveyVals[id]=val; document.querySelectorAll(`input[name=post_${id}]`).forEach(r=>r.closest('label').classList.toggle('checked', r.checked)); document.getElementById('postSurveyFlag').style.display='none'; };
+window.finishPostSurvey = function(){
+  const allDone = postSurveyItems.every(it=>postSurveyVals[it.id]!==undefined);
+  if(!allDone){ document.getElementById('postSurveyFlag').style.display='block'; return; }
+  answers.postSurvey = Object.assign({}, postSurveyVals);
+  goTo(SEC_POSTSURVEY+1);
+};
+
+
+// ---------- BLOCK 4 (end): DEMOGRAPHICS ----------
+const SEC_DEMOGRAPHICS = sidx;
+addSection(sidx, `
+  <h1 class="sec-title">Block 4 &middot; Demographics</h1>
+  <p class="sec-sub">Please answer all questions. Your responses are completely confidential and will only be used for research purposes.</p>
+  <div class="card"><div class="qtext">1. Age</div><input type="number" id="d_age" min="15" max="90"> years</div>
+  <div class="card">
+    <div class="qtext">2. Gender</div>
+    <div class="opts">${['Male','Female','Non-binary or third gender','Prefer not to say'].map(x=>`<label><input type="radio" name="d_gender" value="${x}"><span>${x}</span></label>`).join('')}</div>
+  </div>
+  <div class="card"><div class="qtext">3. Programme of study</div><input type="text" id="d_programme"></div>
+  <div class="card">
+    <div class="qtext">4. Year of study</div>
+    <div class="opts">${['First year','Second year','Third year','Fourth year or above'].map(x=>`<label><input type="radio" name="d_year" value="${x}"><span>${x}</span></label>`).join('')}</div>
+  </div>
+  <div class="card"><div class="qtext">5. University / Institution</div><input type="text" id="d_univ"></div>
+  <div class="card">
+    <div class="qtext">6. Your prior degree</div>
+    <div class="opts">
+      <label><input type="radio" name="d_priordegree" value="STEM"><span>STEM (e.g., Engineering, Computer Science, Economics, Mathematics, Physics, Biology)</span></label>
+      <label><input type="radio" name="d_priordegree" value="Non-STEM"><span>Non-STEM (e.g., Business, Psychology, History, Literature)</span></label>
+      <label><input type="radio" name="d_priordegree" value="Other" onclick="document.getElementById('d_priordegree_other').style.display='inline-block'"><span>Other (please specify):</span> <input type="text" id="d_priordegree_other" style="width:50%;display:none;margin-left:6px;"></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext">7. Highest parental (Mother) education</div>
+    <div class="opts">${['Less than secondary school','Secondary school (Class 10 or 12)','Undergraduate degree','Postgraduate degree or higher'].map(x=>`<label><input type="radio" name="d_mothered" value="${x}"><span>${x}</span></label>`).join('')}</div>
+  </div>
+  <div class="card">
+    <div class="qtext">8. Highest parental (Father) education</div>
+    <div class="opts">${['Less than secondary school','Secondary school (Class 10 or 12)','Undergraduate degree','Postgraduate degree or higher'].map(x=>`<label><input type="radio" name="d_fathered" value="${x}"><span>${x}</span></label>`).join('')}</div>
+  </div>
+  <div class="card">
+    <div class="qtext">9. How comfortable are you reasoning with numbers?</div>
+    <div class="scale5">
+      ${[['1','Not at all comfortable'],['2','Slightly comfortable'],['3','Moderately comfortable'],['4','Very comfortable'],['5','Extremely comfortable']].map(([v,l])=>`<label class="pt"><input type="radio" name="d_mathcomfort" value="${v}"><span><b>${v}</b><br>${l}</span></label>`).join('')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="qtext">10. Did you have any work experience before joining your current degree?</div>
+    <div class="opts">
+      <label><input type="radio" name="d_priorwork" value="Yes" onchange="document.getElementById('d_workyears_box').style.display='block'"><span>Yes</span></label>
+      <label><input type="radio" name="d_priorwork" value="No" onchange="document.getElementById('d_workyears_box').style.display='none'"><span>No</span></label>
+    </div>
+    <div id="d_workyears_box" style="display:none;margin-top:10px;">
+      <div class="qtext">If yes, how many years?</div>
+      <div class="opts">${['Less than 2 years','2 to 5 years','More than 5 years'].map(x=>`<label><input type="radio" name="d_workyears" value="${x}"><span>${x}</span></label>`).join('')}</div>
+    </div>
+  </div>
+  <div class="flag" id="demoFlag" style="display:none;"></div>
+  <div class="navrow"><button onclick="finishDemographics()">Finish &amp; See Summary</button></div>
+`);
+sidx++;
+window.finishDemographics = function(){
+  const v = sel => (document.querySelector(sel)||{}).value || null;
+  const txt = id => document.getElementById(id).value.trim();
+  const missing = [];
+  const age = Number(txt('d_age'));
+  if(txt('d_age')==='' || !Number.isInteger(age) || age<15 || age>90) missing.push('1');
+  if(!v('input[name=d_gender]:checked')) missing.push('2');
+  if(!txt('d_programme')) missing.push('3');
+  if(!v('input[name=d_year]:checked')) missing.push('4');
+  if(!txt('d_univ')) missing.push('5');
+  const pd = v('input[name=d_priordegree]:checked');
+  if(!pd || (pd==='Other' && !txt('d_priordegree_other'))) missing.push('6');
+  if(!v('input[name=d_mothered]:checked')) missing.push('7');
+  if(!v('input[name=d_fathered]:checked')) missing.push('8');
+  if(!v('input[name=d_mathcomfort]:checked')) missing.push('9');
+  const pw = v('input[name=d_priorwork]:checked');
+  if(!pw || (pw==='Yes' && !v('input[name=d_workyears]:checked'))) missing.push('10');
+  if(missing.length){
+    const f = document.getElementById('demoFlag');
+    f.textContent = 'Please answer every question before continuing. Still to answer: ' + missing.join(', ') + '.';
+    f.style.display = 'block'; return;
+  }
+  answers.demographics = {
+    age: document.getElementById('d_age').value,
+    gender: (document.querySelector('input[name=d_gender]:checked')||{}).value || null,
+    programme: document.getElementById('d_programme').value,
+    yearOfStudy: (document.querySelector('input[name=d_year]:checked')||{}).value || null,
+    university: document.getElementById('d_univ').value,
+    priorDegree: (document.querySelector('input[name=d_priordegree]:checked')||{}).value || null,
+    priorDegreeOther: document.getElementById('d_priordegree_other').value,
+    motherEd: (document.querySelector('input[name=d_mothered]:checked')||{}).value || null,
+    fatherEd: (document.querySelector('input[name=d_fathered]:checked')||{}).value || null,
+    mathComfort: (document.querySelector('input[name=d_mathcomfort]:checked')||{}).value || null,
+    priorWorkExperience: (document.querySelector('input[name=d_priorwork]:checked')||{}).value || null,
+    priorWorkYears: ((document.querySelector('input[name=d_priorwork]:checked')||{}).value === 'Yes')
+      ? ((document.querySelector('input[name=d_workyears]:checked')||{}).value || null) : null
+  };
+  // Demographics is now the last page: mark the survey complete and show earnings.
+  answers.completedAt = new Date().toISOString();
+  releaseWakeLock();
+  computeEarnings();
+  document.getElementById('endName').textContent = (answers.participant && answers.participant.name) || '';
+  document.getElementById('endEmail').textContent = (answers.participant && answers.participant.email) || '';
+  document.getElementById('earningsTotal').textContent = fmtRs(answers.earnings.total);
+  document.getElementById('earningsBreakdown').innerHTML = renderEarningsBreakdown(answers.earnings);
+  goTo(SEC_DEMOGRAPHICS+1);
+};
+
+// ---------- FINAL SUMMARY ----------
+addSection(sidx, `
+  <h1 class="sec-title">End of Survey</h1>
+  <div class="instructions">Thank you for your participation. Please remain seated until we see your final earnings below and pay you the amount.</div>
+  <div class="card" style="padding:14px 18px;">
+    <div><b>Name:</b> <span id="endName"></span></div>
+    <div style="margin-top:4px;"><b>Email ID:</b> <span id="endEmail"></span></div>
+  </div>
+  <div class="card" style="text-align:center;padding:32px 18px;">
+    <div style="font-size:14px;color:#5a5f52;letter-spacing:.03em;text-transform:uppercase;">Your Total Earnings</div>
+    <div id="earningsTotal" style="font-family:var(--serif);font-size:44px;font-weight:700;color:var(--accent);margin-top:8px;">Rs. 0</div>
+  </div>
+  <h2 class="part-title">Breakdown of Your Earnings</h2>
+  <div class="card" id="earningsBreakdown"></div>
+`);
+const SEC_FINAL = sidx; sidx++;
+
+function fmtRs(amount){
+  return amount < 0 ? ('-Rs. ' + Math.abs(amount)) : ('Rs. ' + amount);
+}
+function renderEarningsBreakdown(earnings){
+  let rows = earnings.breakdown.map(item => `
+    <div style="padding:12px 0;border-top:1px solid var(--rule);">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+        <div style="font-weight:600;font-size:14.5px;">${item.section}</div>
+        <div style="font-family:var(--mono);font-weight:700;font-size:15px;color:${item.amount<0?'var(--warn)':'var(--accent)'};white-space:nowrap;">${fmtRs(item.amount)}</div>
+      </div>
+      <div style="font-size:13px;color:#5a5f52;margin-top:3px;">${item.calc}</div>
+    </div>
+  `).join('');
+  rows += `
+    <div style="padding:14px 0 2px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;">
+      <div style="font-weight:700;font-size:15.5px;">Total</div>
+      <div style="font-family:var(--mono);font-weight:700;font-size:17px;">${fmtRs(earnings.exactTotal != null ? earnings.exactTotal : earnings.total)}</div>
+    </div>
+    <div style="padding:10px 0 2px;display:flex;justify-content:space-between;align-items:baseline;">
+      <div><div style="font-weight:700;font-size:15.5px;">Final Earnings</div>
+        <div style="font-size:13px;color:#5a5f52;margin-top:3px;">${earnings.minimumApplied ? 'Your total is below the Rs. 100 participation fee, so you receive the minimum payment of Rs. 100.' : 'Total rounded up to the next multiple of Rs. 50.'}</div></div>
+      <div style="font-family:var(--mono);font-weight:700;font-size:17px;color:var(--accent);">${fmtRs(earnings.total)}</div>
+    </div>`;
+  if(earnings.note){
+    rows += `<div class="footnote" style="margin-top:10px;">${earnings.note}</div>`;
+  }
+  return rows;
+}
+
+function computeEarnings(){
+  const FIXED_FEE = 100;
+  let stage1Correct = 0;
+  Object.values(answers.stage1.responses || {}).forEach(r=>{ if(r && r.chosen === r.correct) stage1Correct++; });
+  const stage1Points = stage1Correct * RULE.correct;
+  const stage1Pay = stage1Points * RULE.rsPerPoint;
+
+  const breakdown = [];
+  breakdown.push({
+    section: 'Participation Fee',
+    calc: 'Fixed fee paid to every participant.',
+    amount: FIXED_FEE
+  });
+  breakdown.push({
+    section: `Block ${BL_NOPEN} · Assessment Test`,
+    calc: `${stage1Correct} correct answer(s) × ${ptsStr(RULE.correct)} = ${stage1Points} ${ptWord(stage1Points)} × Rs. ${RULE.rsPerPoint} per point = Rs. ${stage1Pay}`,
+    amount: stage1Pay
+  });
+
+  let taskAPay = 0;
+  if(answers.taskA && answers.taskA.payoutAmount !== undefined && answers.taskA.payoutAmount !== null){
+    const ta = answers.taskA;
+    const row = ta.randomlySelectedRow;
+    const p = ta.probabilityOfHighAmountPct;
+    taskAPay = ta.payoutAmount;
+    breakdown.push({
+      section: 'Block 1 · Task A',
+      calc: `Row ${row+1} of 10 was randomly selected to count for payment. You had chosen Option ${ta.chosenOption} for that row, i.e. a ${p}% chance of Rs. ${ta.highAmount} and a ${100-p}% chance of Rs. ${ta.lowAmount}. The system then randomly played out this lottery (random draw: ${ta.randomDraw} out of 100, needed to be below ${p} to win Rs. ${ta.highAmount}) and the outcome was Rs. ${ta.payoutAmount}.`,
+      amount: taskAPay
+    });
+  }
+
+  let taskBPay = 0;
+  if(answers.taskB && answers.taskB.payoutAmount !== undefined && answers.taskB.payoutAmount !== null){
+    const tb = answers.taskB;
+    taskBPay = tb.payoutAmount;
+    const where = `Lottery in row ${tb.selectedLotteryRow} on page ${tb.selectedLotteryPage}`;
+    const desc = `a 50% chance to win Rs. ${tb.winAmountForLottery} and a 50% chance to lose Rs. ${tb.lossAmountForLottery}`;
+    let calcText;
+    if(tb.chosenDecision === 'Accept'){
+      calcText = `${where} was randomly selected to count for payment. You had chosen to Accept that lottery, i.e. ${desc}. The system then randomly played out this lottery (random draw: ${tb.randomDraw} out of 100, needed to be below 50 to win) and the outcome was ${tb.payoutOutcome === 'win' ? ('a win of Rs. ' + tb.payoutAmount) : ('a loss of Rs. ' + Math.abs(tb.payoutAmount))}.`;
+    } else {
+      calcText = `${where} was randomly selected to count for payment. You had chosen to Reject that lottery (${desc}), so no lottery was played and you neither gained nor lost any amount.`;
+    }
+    breakdown.push({
+      section: 'Block 1 · Task B',
+      calc: calcText,
+      amount: taskBPay
+    });
+  }
+
+  // Section 2: estimate of own Stage 1 score (Rs. 20 if within one)
+  const estimate = answers.confidence ? Number(answers.confidence.absoluteEstimate) : NaN;
+  const estimateHit = Number.isFinite(estimate) && Math.abs(estimate - stage1Correct) <= 1;
+  const estimatePay = estimateHit ? 20 : 0;
+  breakdown.push({
+    section: `Block ${BL_NOPEN} · Estimate of Your Score`,
+    calc: `You estimated ${Number.isFinite(estimate)?estimate:'-'} correct; you actually answered ${stage1Correct} correctly. ${estimateHit ? 'Your estimate was within one, so you earn Rs. 20.' : 'Your estimate was not within one, so you earn Rs. 0.'}`,
+    amount: estimatePay
+  });
+
+  // Section 4: Stage 2, paid for own score at the rule's rupees per point
+  let s2Correct = 0, s2Wrong = 0, s2Blank = 0;
+  Object.values((answers.stage2 && answers.stage2.responses) || {}).forEach(r=>{
+    if(!r || r.chosen === null || r.chosen === undefined) s2Blank++;
+    else if(r.chosen === r.correct) s2Correct++;
+    else s2Wrong++;
+  });
+  const s2Points = Math.round((s2Correct*RULE.correct + s2Wrong*RULE.wrong)*100)/100;
+  const gt = answers.gambleTask || {};
+  const gamblePoints = Number(gt.points) || 0;
+  const s2TotalPoints = Math.round((s2Points + gamblePoints)*100)/100;
+  const stage2Pay = Math.round(s2TotalPoints*RULE.rsPerPoint*100)/100;
+  let gambleText = '';
+  if(gt.randomlySelectedRow !== undefined){
+    gambleText = ` Choice task: row ${gt.randomlySelectedRow+1} (${gt.selectedWinPct}% chance to win) was selected. ` +
+      (gt.selectedDecision === 'Decline'
+        ? 'You had declined it, so it adds 0 points.'
+        : `You had accepted it; the option was played out (random draw ${gt.randomDraw} out of 100, needed to be below ${gt.selectedWinPct} to win) and you ${gt.outcome==='win'?'won':'lost'}, so it adds ${ptsStr(gamblePoints)} ${ptWord(gamblePoints)}.`);
+  }
+  breakdown.push({
+    section: `Block ${BL_PEN} · Assessment Test and Choice Task (points)`,
+    calc: `Assessment test: ${s2Correct} correct × ${ptsStr(RULE.correct)}, ${s2Wrong} wrong × ${ptsStr(RULE.wrong)}, ${s2Blank} skipped or unanswered × 0 = ${s2Points} ${ptWord(s2Points)}.${gambleText} Total ${s2TotalPoints} ${ptWord(s2TotalPoints)} × Rs. ${RULE.rsPerPoint} per point = ${fmtRs(stage2Pay)}`,
+    amount: stage2Pay
+  });
+
+  // Section 5: Stage 3
+  const s3 = answers.stage3 || {};
+  const s3NewPay = s3.newAnswerPayTotal || 0;
+  const s3ConfPay = s3.confidencePayTotal || 0;
+  breakdown.push({
+    section: `Block ${BL_PEN} · Review Task: Previously Unanswered Questions`,
+    calc: (s3.newlyAnsweredCount ? `${s3.newlyAnsweredCorrect} of the ${s3.newlyAnsweredCount} question(s) you skipped or did not reach in the assessment test answered correctly × Rs. ${STAGE3_NEW_ANSWER_PAY} = Rs. ${s3NewPay}` : 'You answered every question in the assessment test, so there were no new answers to pay.'),
+    amount: s3NewPay
+  });
+  const ct = s3.confidenceTask;
+  breakdown.push({
+    section: `Block ${BL_PEN} · Review Task: Robot Rule`,
+    calc: !ct ? 'The review task was not completed.'
+      : ct.incomplete ? 'The randomly chosen question was left without an answer or a confidence when time ran out, so it earns Rs. 0.'
+      : `Question ${s3.paidQuestionPosition} of ${(s3.shownQuestions||[]).length} in this task was picked at random. For it, you stated a confidence of ${ct.confidence}%. The robot\u2019s accuracy was ${ct.robotAccuracy}%, so ${ct.robotAnswered
+          ? `the robot answered for you (random draw ${ct.robotDraw} out of 100, needed to be below ${ct.robotAccuracy} to win)`
+          : `your own answer counted, and it was ${ct.ownCorrect ? 'correct' : 'not correct'}`}. You ${ct.won ? `won Rs. ${STAGE3_WIN_AMOUNT}` : 'won nothing'}.`,
+    amount: s3ConfPay
+  });
+
+  // Block 4: Berlin Numeracy Test, Rs. 10 per correct answer
+  const bnt = (answers.background && answers.background.berlin) || {};
+  const bntScore = Number(bnt.score) || 0;
+  const bntPay = bntScore * BNT_PAY;
+  breakdown.push({
+    section: 'Block 4 · Additional Questions',
+    calc: `${bntScore} of 4 correct × Rs. ${BNT_PAY} = Rs. ${bntPay}`,
+    amount: bntPay
+  });
+
+  // List the lines in the order the participant met them: fee, Block 1, then blocks by their number, Block 4 last.
+  const blockNo = sec => { const m = /^Block (\d)/.exec(sec); return m ? Number(m[1]) : 0; };
+  breakdown.sort((a,b) => blockNo(a.section) - blockNo(b.section));
+  const exactTotal = Math.round((FIXED_FEE + stage1Pay + estimatePay + taskAPay + taskBPay + stage2Pay + s3NewPay + s3ConfPay + bntPay)*100)/100;
+  // Amount paid: the exact total rounded UP to the next multiple of Rs. 50 (e.g. 156 -> 200; 150 stays 150).
+  const rounded = Math.ceil(exactTotal / 50) * 50;
+  // Minimum payment: nobody is paid less than the Rs. 100 participation fee.
+  const MIN_PAYMENT = 100;
+  const minimumApplied = rounded < MIN_PAYMENT;
+  const total = minimumApplied ? MIN_PAYMENT : rounded;
+
+  answers.earnings = {
+    fixedFee: FIXED_FEE,
+    stage1: { correctCount: stage1Correct, points: stage1Points, rsPerPoint: RULE.rsPerPoint, pay: stage1Pay },
+    blockOrder: R.blockOrder,
+    numeracy: { score: bntScore, pay: bntPay },
+    estimate: { estimate: estimate, stage1Correct: stage1Correct, pay: estimatePay },
+    stage2: { condition: R.condition, correct: s2Correct, wrong: s2Wrong, blank: s2Blank, points: s2Points, gamblePoints: gamblePoints, totalPoints: s2TotalPoints, rsPerPoint: RULE.rsPerPoint, pay: stage2Pay },
+    stage3: { newAnswerPay: s3NewPay, confidencePay: s3ConfPay },
+    taskA: { pay: taskAPay },
+    taskB: { pay: taskBPay },
+    breakdown: breakdown,
+    exactTotal: exactTotal,
+    roundedTotal: rounded,
+    minimumApplied: minimumApplied,
+    total: total
+  };
+  return answers.earnings;
+}
+
+/* =====================================================================
+   INIT (deferred flow)
+===================================================================== */
+flow.length = sidx;
+if(jumpToIndex !== undefined && jumpToIndex !== null){
+  if(jumpToIndex === SEC_STAGE3) renderStage3();
+  goTo(jumpToIndex);
+  const draft = (resumeDraft && resumeDraft.flowIndex === jumpToIndex) ? resumeDraft : null;
+  restoreDraft(draft);
+  // The section clock keeps running while the participant is away; on resume she gets
+  // only the time that was left. If it ran out meanwhile, the section is submitted now
+  // with the answers she had given.
+  let secLeft = null;
+  if(draft && draft.timerDeadline) secLeft = Math.max(0, Math.ceil((draft.timerDeadline - Date.now())/1000));
+  const timed = { [SEC_STAGE1]: [beginStage1, ()=>finishStage1(true)],
+                  [SEC_STAGE2]: [beginStage2, ()=>finishStage2(true)],
+                  [SEC_STAGE3]: [beginStage3, ()=>finishStage3(true)] }[jumpToIndex];
+  if(timed){
+    if(secLeft === 0) timed[1]();
+    else timed[0](secLeft);
+  }
+  saveProgressSnapshot();
+} else {
+  goTo(SEC_TASKA);
+}
+startStage1Fn = ()=>{ goTo(SEC_TASKA); };
+}
+
+/* =====================================================================
+   INIT (Instructions + Participant Details + Demographics + Background
+   are built eagerly above; the rest is built lazily once we know the
+   participant's email and whether we are resuming a saved session)
+===================================================================== */
+flow.length = 16;
+goTo(0);
+
+/* ===== ON-SCREEN CALCULATOR LOGIC ===== */
+let calculatorExpression = '';
+let calculatorJustEvaluated = false;
+
+function calculatorDisplayUpdate(value) {
+  document.getElementById('calculatorDisplay').value = value;
+}
+
+window.toggleSurveyCalculator = function () {
+  const calculator = document.getElementById('surveyCalculator');
+  const toggle = document.getElementById('calculatorToggle');
+  if (calculator.classList.contains('visible')) {
+    calculator.classList.remove('visible');
+    toggle.textContent = 'Open Calculator';
+    toggle.style.display = 'block';
+  } else {
+    calculator.classList.add('visible');
+    toggle.style.display = 'none';
+  }
+};
+
+window.calculatorInput = function (value) {
+  const operators = ['+', '-', '*', '/'];
+  if (calculatorJustEvaluated) {
+    if (operators.includes(value)) {
+      calculatorExpression = document.getElementById('calculatorDisplay').value;
+    } else {
+      calculatorExpression = '';
+    }
+    calculatorJustEvaluated = false;
+  }
+  calculatorExpression += value;
+  calculatorDisplayUpdate(calculatorExpression || '0');
+};
+
+window.calculatorClear = function () {
+  calculatorExpression = '';
+  calculatorJustEvaluated = false;
+  calculatorDisplayUpdate('0');
+};
+
+window.calculatorBackspace = function () {
+  if (calculatorJustEvaluated) {
+    calculatorExpression = '';
+    calculatorJustEvaluated = false;
+  } else {
+    calculatorExpression = calculatorExpression.slice(0, -1);
+  }
+  calculatorDisplayUpdate(calculatorExpression || '0');
+};
+
+window.calculatorCalculate = function () {
+  const expression = calculatorExpression.trim();
+  if (!expression) return;
+  if (!/^[0-9+\-*/().\s]+$/.test(expression)) {
+    calculatorDisplayUpdate('Invalid expression');
+    calculatorExpression = '';
+    calculatorJustEvaluated = true;
+    return;
+  }
+  try {
+    const result = Function('"use strict"; return (' + expression + ');')();
+    if (typeof result !== 'number' || !Number.isFinite(result)) {
+      throw new Error('Invalid calculation');
+    }
+    const formatted = String(Number(result.toPrecision(12)));
+    calculatorExpression = formatted;
+    calculatorDisplayUpdate(formatted);
+    calculatorJustEvaluated = true;
+  } catch (error) {
+    calculatorDisplayUpdate('Invalid expression');
+    calculatorExpression = '';
+    calculatorJustEvaluated = true;
+  }
+};
+
+window.updateCalculatorVisibility = function (section) {
+  const calculator = document.getElementById('surveyCalculator');
+  const toggle = document.getElementById('calculatorToggle');
+  if (!calculator || !toggle || !section) return;
+
+  const title = section.querySelector('.sec-title');
+  const titleText = title ? title.textContent.replace(/\s+/g, ' ').trim() : '';
+  // Stage 1: show on the actual assessment page.
+  // Calculator screens carry a [data-calc] marker; it shows only where there are questions.
+  const allowed = !!section.querySelector('[data-calc]') && !!section.querySelector('[data-qid]');
+
+  calculator.classList.remove('visible');
+  calculatorExpression = '';
+  calculatorJustEvaluated = false;
+  calculatorDisplayUpdate('0');
+  toggle.style.display = allowed ? 'block' : 'none';
+  toggle.classList.toggle('visible', allowed);
+  toggle.textContent = 'Open Calculator';
+  calcSectionAllowed = allowed;
+  applyCalculatorPageRule(section);
+};
+
+/* No calculator on verbal-ability questions (Part C) in Stages 1, 2 and 3.
+   Checked every time the visible question page changes. */
+let calcSectionAllowed = false;
+function isVerbalPage(page){
+  const pt = page && page.querySelector('.part-title');
+  return !!pt && /verbal/i.test(pt.textContent);
+}
+window.applyCalculatorPageRule = function (section) {
+  const calculator = document.getElementById('surveyCalculator');
+  const toggle = document.getElementById('calculatorToggle');
+  if (!calculator || !toggle || !section || !calcSectionAllowed) return;
+  const page = section.querySelector('.qpage.active');
+  if (isVerbalPage(page)) {
+    calculator.classList.remove('visible');
+    toggle.style.display = 'none';
+    toggle.classList.remove('visible');
+  } else if (!calculator.classList.contains('visible')) {
+    toggle.style.display = 'block';
+    toggle.classList.add('visible');
+    toggle.textContent = 'Open Calculator';
+  }
+};
+
+</script>
+</body>
+</html>
