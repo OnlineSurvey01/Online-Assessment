@@ -301,6 +301,36 @@
     </div>
   </div>
 </div>
+<div id="phoneBlock" style="display:none;max-width:560px;margin:60px auto;padding:26px 24px;background:#fff;border:1px solid #d8d3c4;border-left:5px solid #8a3324;font-family:Arial,sans-serif;font-size:16px;line-height:1.55;color:#1c2b2d;">
+  <h2 style="margin:0 0 10px;font-family:Georgia,serif;color:#8a3324;font-size:22px;">Please use a laptop, desktop or tablet</h2>
+  <p style="margin:0;">This survey cannot be taken on a mobile phone. Please open the same link on a laptop, desktop computer (Windows or Mac) or a tablet (such as an iPad).</p>
+</div>
+<script>
+/* ---- PHONE BLOCK: the survey cannot be opened on mobile phones (laptops, desktops and tablets only) ----
+   A phone is recognised by any of:
+   (1) a phone browser identifier (iPhone, iPod, Android with "Mobile", Windows Phone, BlackBerry, Opera Mini...);
+   (2) a screen narrower than 600 px on its shorter side that is either reported as mobile by the browser
+       or touch-only (catches phones set to "Desktop site"; tablets, including the iPad mini, are wider).
+   Tablets (iPad, Android tablets) and laptops/desktops are allowed. */
+window.__PHONE_BLOCKED = (function(){
+  try{
+    const ua = navigator.userAgent || '';
+    if(/iPhone|iPod|Windows Phone|IEMobile|BlackBerry|BB10|Opera Mini|webOS/i.test(ua)) return true;
+    if(/Android/i.test(ua) && /Mobile/i.test(ua)) return true;
+    const shortSide = Math.min(screen.width || 0, screen.height || 0);
+    const small = shortSide > 0 && shortSide < 600;
+    if(small && navigator.userAgentData && navigator.userAgentData.mobile === true) return true;
+    const touchOnly = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    if(touchOnly && small) return true;
+  }catch(e){}
+  return false;
+})();
+if(window.__PHONE_BLOCKED){
+  document.getElementById('phoneBlock').style.display = 'block';
+  document.getElementById('app').style.display = 'none';
+  document.title = 'Please use a laptop, desktop or tablet';
+}
+</script>
 <div class="tab-overlay" id="tabWarningOverlay">
   <div class="box">
     <h2>You clicked outside the survey</h2>
@@ -376,6 +406,8 @@
 </div>
 
 <script>
+// On a phone nothing below runs: no randomisation, no saving, nothing sent to the sheet.
+if(window.__PHONE_BLOCKED) throw new Error('Survey not available on mobile phones');
 /* =====================================================================
    STATE + RANDOMIZATION
 ===================================================================== */
