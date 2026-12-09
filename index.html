@@ -65,6 +65,7 @@
     font-size:14.5px; font-family:inherit; background:#fff;
   }
   textarea{resize:vertical;min-height:70px;}
+  select.ddsel{min-width:220px; padding:8px 10px; border:1px solid var(--rule); border-radius:2px; font-size:14.5px; font-family:inherit; background:#fff; cursor:pointer;}
   table.datatable{border-collapse:collapse; margin:10px 0; font-size:13.5px;}
   table.datatable th, table.datatable td{border:1px solid var(--rule); padding:5px 10px; text-align:center;}
   table.datatable th{background:var(--accent-soft);}
@@ -333,13 +334,16 @@ if(window.__PHONE_BLOCKED){
 </script>
 <div class="tab-overlay" id="tabWarningOverlay">
   <div class="box">
-    <h2>You clicked outside the survey</h2>
-    <p>Leaving the survey window is not permitted. If you leave it again, the survey will close automatically and your responses will be submitted as they are.</p>
-    <p><b>Do you want to close the survey now?</b></p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
-      <button onclick="dismissTabWarning()">No, continue the survey</button>
-      <button class="secondary" onclick="closeSurveyByChoice()">Yes, close the survey</button>
-    </div>
+    <h2 style="color:var(--warn);">You left the survey page</h2>
+    <p>Switching to another tab, window or application is not permitted. <b>If you switch again, your survey will be closed</b> and your responses will be submitted as they are.</p>
+    <button onclick="dismissTabWarning()">Return to the survey</button>
+  </div>
+</div>
+<div class="tab-overlay" id="copyWarningOverlay">
+  <div class="box">
+    <h2 style="color:var(--warn);">Copying is not permitted</h2>
+    <p>Copying text from this survey is not permitted. <b>If you copy text again, your survey will be closed</b> and your responses will be submitted as they are.</p>
+    <button onclick="dismissCopyWarning()">Return to the survey</button>
   </div>
 </div>
 <div class="tab-overlay" id="leaveConfirmOverlay">
@@ -541,8 +545,8 @@ function handleTabHidden(){
   }
   countTabSwitch(new Date().toISOString());
 }
-// Leaving the survey page (page hidden for 2 s or more): no warning is shown. The first three times are only
-// recorded in answers.tabSwitchEvents; the 5th time the survey closes (MAX_LEAVES).
+// Leaving the survey page (window out of focus for 10 s or more). The first four times are
+// recorded in answers.tabSwitchEvents with a warning each time; the 5th time the survey closes (MAX_LEAVES).
 const TAB_GUARD_ENABLED = true;
 const MAX_LEAVES = 5;   // may leave 4 times; the 5th closes the survey
 function countTabSwitch(atIso){
@@ -554,9 +558,12 @@ function countTabSwitch(atIso){
   tabSwitchCount++;
   answers.tabSwitchEvents.push({ count: tabSwitchCount, at: atIso });
   if(tabSwitchCount >= MAX_LEAVES){
+    document.getElementById('tabWarningOverlay').style.display = 'none';
     lockSurveyForTabSwitch();
     document.getElementById('tabLockText').textContent = 'Your survey has been closed due to multiple tab switching. Your responses so far have been submitted. Please notify the study administrator.';
   } else {
+    // Warning on every leave before the last one (the number allowed is never shown).
+    document.getElementById('tabWarningOverlay').style.display = 'flex';
     if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
   }
 }
@@ -644,7 +651,7 @@ document.addEventListener('visibilitychange', function(){ if(!document.hidden &&
 // First click outside the survey: "No, continue the survey" / "Yes, close the survey".
 window.dismissTabWarning = function(){
   document.getElementById('tabWarningOverlay').style.display = 'none';
-  const ev = answers.tabSwitchEvents[answers.tabSwitchEvents.length-1]; if(ev) ev.choice = 'continue';
+  const ev = answers.tabSwitchEvents[answers.tabSwitchEvents.length-1]; if(ev) ev.dismissedAt = new Date().toISOString();
 };
 window.closeSurveyByChoice = function(){
   const ev = answers.tabSwitchEvents[answers.tabSwitchEvents.length-1]; if(ev) ev.choice = 'close';
@@ -705,8 +712,15 @@ function handleCopyOrCut(e){
   if(e.type === 'cut' && isTextField(el) && !el.readOnly && !el.disabled){
     try{ const a = el.selectionStart, b = el.selectionEnd; if(b > a){ el.setRangeText('', a, b, 'start'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } }catch(err){}
   }
-  answers.copyAttempts.push({ count: answers.copyAttempts.length + 1, type: e.type, chars: txt.length, closed: false, at: new Date().toISOString() });
+  if(!txt) return;                                     // nothing selected: not counted
+  const n = answers.copyAttempts.length + 1;
+  answers.copyAttempts.push({ count: n, type: e.type, chars: txt.length, closed: n >= MAX_COPIES, at: new Date().toISOString() });
+  if(n >= MAX_COPIES){ document.getElementById('copyWarningOverlay').style.display = 'none'; lockSurveyForCopy(); }
+  else { document.getElementById('copyWarningOverlay').style.display = 'flex'; if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot(); }
 }
+// Copying: a warning on each of the first four copies (the number allowed is never shown); the 5th closes the survey.
+const MAX_COPIES = 5;
+window.dismissCopyWarning = function(){ document.getElementById('copyWarningOverlay').style.display = 'none'; };
 document.addEventListener('copy', handleCopyOrCut);
 document.addEventListener('cut', handleCopyOrCut);
 document.addEventListener('paste', function(e){
@@ -741,6 +755,7 @@ function lockSurveyForScreenshot(){
   document.getElementById('tabWarningOverlay').style.display = 'none';
   stopTimer(); qlogCloseAll('survey closed');
   document.getElementById('screenshotWarningOverlay').style.display = 'none';
+  document.getElementById('copyWarningOverlay').style.display = 'none';
   document.getElementById('screenshotLockOverlay').style.display = 'flex';
   answers.terminatedDueToScreenshot = true;
   answers.terminatedAt = new Date().toISOString();
@@ -1098,7 +1113,7 @@ function qlogQ(stage, qid){
 }
 function qlogActivePageQid(stage){
   const page = document.querySelector(`.qpage.active[data-stage="${stage}"]`);
-  const card = page && page.querySelector('.card[data-qid], .card[data-logqid]');
+  const card = page && page.querySelector('.card[data-qid]:not([data-qid="s3prac"]), .card[data-logqid]');
   return card ? (card.dataset.qid || card.dataset.logqid) : null;
 }
 function qlogOpenVisit(stage, qid, how){
@@ -1222,7 +1237,7 @@ function renderPagedMCQ(stageKey, qArray, opts, submitFn, submitLabel, firstPage
       ? `<button type="button" onclick="showStagePage('${stageKey}',${i+1})">Next &rarr;</button>`
       : `<button type="button" onclick="${submitFn}()">${submitLabel}</button>`;
     return `<div class="qpage${i===0?' active':''}" data-stage="${stageKey}" data-page="${i}">
-      ${i===0 && firstPageExtra ? firstPageExtra : ''}
+      ${(i===0 || opts.extraOnEveryPage) && firstPageExtra ? firstPageExtra : ''}
       <h2 class="part-title">${q.part}</h2>
       <p class="qcounter">Question ${i+1} of ${n}</p>
       ${everyPageExtra || ''}
@@ -1286,6 +1301,8 @@ function goTo(idx){
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   const el = document.getElementById('sec_'+idx);
   el.classList.add('active');
+  const hook = el.querySelector('[data-onshow]');
+  if(hook && typeof window['onshow_' + hook.dataset.onshow] === 'function') window['onshow_' + hook.dataset.onshow]();
   if (typeof updateCalculatorVisibility === 'function') updateCalculatorVisibility(el);
   window.scrollTo(0,0);
   setProgress(Math.round((idx/(flow.length-1))*100));
@@ -1383,7 +1400,7 @@ const STAGE2_QUESTIONS = [
    A. People have good reason to care about the welfare of animals.<br>
    B. Ever since Enlightenment, their treatment has been seen as a measure of mankind’s humanity.<br>
    C. It is no coincidence that William Wilberforce and Sir Thomas Foxwell Buxton, two leaders of the movement to abolish the slave trade, helped found the Royal Society for the Prevention of Cruelty to Animals in 1820s.<br>
-   D. An increasing number of people go further: mankind has a duty not to cause pain to animals that have the capacity to suffer.`, opts:['A&amp;D','B','A&amp;C','C&amp;D'], ans:3}
+   D. An increasing number of people go further: mankind has a duty not to cause pain to animals that have the capacity to suffer.`, opts:['A&amp;D','B','A&amp;C','C&amp;D'], ans:0}
 ];
 
 /* Returns the questions in this participant's random order. Each copy's "num"
@@ -2193,43 +2210,35 @@ const STAGE3_REATTEMPT_SEC = 60;      // Part 1: seconds per skipped / not-reach
 const STAGE3_CONF_SEC = 3*60;         // Part 2: seconds for all confidence reports
 const S3_PRACTICE = { text: 'Which of these numbers is a prime number?', opts: ['21', '27', '29', '33'], ans: 2 };
 addSection(sidx, `
-  <h1 class="sec-title">Block ${BL_PEN} &middot; Review Task</h1>
+  <h1 class="sec-title" data-onshow="stage3intro">Block ${BL_PEN} &middot; Review Task</h1>
   <div class="instructions">
     <b>This is a chance to earn extra money.</b> Anything you earn here is <b>added on top of</b> your earnings from the assessment tests. Your test answers and points are final and do not change.
-    <br><br><b>What you will do.</b> This task has two parts.
-    <ul style="margin:8px 0 8px 18px;padding:0;">
-      <li><b>Part 1: Questions you skipped or did not answer.</b> You must attempt each of them again, one per page, with <b>1 minute</b> for each question. You earn <b>Rs. ${STAGE3_NEW_ANSWER_PAY}</b> for each correct answer. If the minute runs out, the next question opens and that question earns nothing. (If you answered every question in the test, there is no Part 1.)</li>
-      <li><b>Part 2: Confidence.</b> You then see all 10 questions again with your answers, which can no longer be changed. For each one, tell us how sure you are that the answer is correct, from 0 to 100 percent. You have <b>3 minutes in total</b> for all 10.</li>
-    </ul>
-    <b>How the confidence answer is paid (up to Rs. ${STAGE3_WIN_AMOUNT}).</b> At the end, the computer picks <b>one question at random</b> and a robot whose accuracy is a random number from 0 to 100 percent.
-    <ul style="margin:8px 0 8px 18px;padding:0;">
-      <li>If the robot&rsquo;s accuracy is <b>higher</b> than the confidence you gave, the robot answers for you: you win Rs. ${STAGE3_WIN_AMOUNT} with a chance equal to the robot&rsquo;s accuracy.</li>
-      <li>Otherwise, your own answer counts: you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
-    </ul>
-    <b>Your best strategy is simply to give your honest confidence on every question.</b>
+    <br><br>This task has two parts. In <b>Part 1</b> you attempt again the questions you skipped or did not answer in the test. In <b>Part 2</b> you tell us how confident you are in your answers. The instructions for Part 2 will be shown after Part 1.
   </div>
-  <div class="card">
-    <div class="qtext"><b>Example</b></div>
-    You think your answer is 70% likely to be correct, so you enter <b>70</b>.
-    <ul style="margin:8px 0 8px 18px;padding:0;">
-      <li>Robot accuracy <b>85%</b> (higher than 70): the robot answers, and you win Rs. ${STAGE3_WIN_AMOUNT} with an 85% chance.</li>
-      <li>Robot accuracy <b>40%</b> (not higher than 70): your own answer counts, and you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
-    </ul>
+  <div id="s3introA">
+    <div class="instructions">
+      <b>Part 1: Questions you skipped or did not answer</b>
+      <ul style="margin:8px 0 8px 18px;padding:0;">
+        <li>You skipped or did not answer <b><span id="s3introN"></span></b> in the test. You must now attempt each of them again, one question per page.</li>
+        <li>You have <b>1 minute for each question</b>. The red timer at the top right shows the time left. When the minute runs out, the next question opens automatically and that question earns nothing.</li>
+        <li>You must choose an answer before moving on, and you cannot go back to an earlier question.</li>
+        <li>You earn <b>Rs. ${STAGE3_NEW_ANSWER_PAY}</b> for each correct answer.</li>
+      </ul>
+      The timer for the first question starts when you click &ldquo;Begin Part 1&rdquo;.
+    </div>
+    <div class="navrow"><button onclick="enterStage3()">Begin Part 1</button></div>
   </div>
-  <div class="card" data-qid="s3prac">
-    <div class="qtext"><b>Practice report</b> (not paid)<br>${S3_PRACTICE.text}</div>
-    <div class="opts">${S3_PRACTICE.opts.map((o,oi)=>`<label><input type="radio" name="s3prac" onchange="selectOpt('s3prac',${oi})"><span>${['A','B','C','D'][oi]}. ${o}</span></label>`).join('')}</div>
+  <div id="s3introNoA" style="display:none;">
+    <div class="instructions">You answered every question in the test, so there is no Part 1. Click &ldquo;Continue&rdquo; to read the instructions for Part 2.</div>
+    <div class="navrow"><button onclick="enterStage3()">Continue</button></div>
   </div>
-  <div class="card">
-    <div class="qtext">How confident are you (0 to 100 percent) that the answer you selected above is correct?</div>
-    <input type="number" id="s3pracConf" min="0" max="100" step="1" style="width:110px;display:inline-block;"> %
-    <div style="margin-top:12px;"><button type="button" class="secondary" onclick="checkStage3Practice()">Check my practice report</button></div>
-    <div id="s3pracFeedback" class="instructions" style="display:none;margin-top:12px;"></div>
-  </div>
-  <div class="instructions"><b>Time allowed:</b> 1 minute for each question in Part 1, then 3 minutes in total for Part 2. The red timer at the top right shows the time left; the first timer starts when you click &ldquo;Begin&rdquo;. When Part 2 runs out of time, this task is submitted automatically. If the randomly picked question has no confidence (or no answer), the confidence payment is Rs. 0.</div>
-  <div class="flag" id="s3pracFlag" style="display:none;"></div>
-  <div class="navrow"><button onclick="enterStage3()">Begin</button></div>
 `);
+window.onshow_stage3intro = function(){
+  const n = orderedQuestions(STAGE2_QUESTIONS, R.orderStage3).filter(q => stage2StatusFor(q).status !== 'answered').length;
+  document.getElementById('s3introA').style.display = n > 0 ? '' : 'none';
+  document.getElementById('s3introNoA').style.display = n > 0 ? 'none' : '';
+  document.getElementById('s3introN').textContent = n + (n === 1 ? ' question' : ' questions');
+};
 const SEC_STAGE3_INTRO = sidx; sidx++;
 
 addSection(sidx, `
@@ -2242,13 +2251,16 @@ const SEC_STAGE3 = sidx; sidx++;
 function beginStage3(sec){
   qlogStart('stage3');
   const pg = stagePageIndex.stage3 || 0;
-  if(pg < STAGE3_OPEN.length) startReattemptTimer(pg, sec); else startStage3PartB(sec);
+  if(pg < STAGE3_OPEN.length) startReattemptTimer(pg, sec);
+  else if(pg === STAGE3_OPEN.length){ stopTimer(); paintStage3PartB(); }   // Part 2 instructions: no clock yet
+  else startStage3PartB(sec);
 }
 // Time ran out while she was away (resume): move on exactly as if it had run out on screen.
 function stage3TimeUpNow(){
   qlogStart('stage3');
   const pg = stagePageIndex.stage3 || 0;
-  if(pg < STAGE3_OPEN.length) stage3ATimeUp(pg); else finishStage3(true);
+  if(pg < STAGE3_OPEN.length) stage3ATimeUp(pg);
+  else if(pg > STAGE3_OPEN.length) finishStage3(true);
 }
 
 window.checkStage3Practice = function(){
@@ -2276,14 +2288,19 @@ window.checkStage3Practice = function(){
   if (typeof saveProgressSnapshot === 'function') saveProgressSnapshot();
 };
 window.enterStage3 = function(){
+  renderStage3();
+  goTo(SEC_STAGE3);
+  beginStage3();
+};
+// "Begin Part 2" on the Part 2 instruction page: practice must have been checked once.
+window.beginStage3Part2 = function(){
   if(!answers.stage3Practice){
     const flag = document.getElementById('s3pracFlag');
     flag.textContent = 'Please complete the practice report first: choose an answer, enter your confidence and click “Check my practice report”.';
     flag.style.display = 'block'; return;
   }
-  renderStage3();
-  goTo(SEC_STAGE3);
-  beginStage3();
+  showStagePage('stage3', STAGE3_OPEN.length + 1);
+  startStage3PartB();
 };
 
 function stage2StatusFor(q){
@@ -2312,7 +2329,7 @@ function renderStage3(){
     const st = stage2StatusFor(q);
     const qid = q.id + '_s3';
     return `<div class="qpage${i===0?' active':''}" data-stage="stage3" data-page="${i}">
-      ${i===0 ? `<div class="instructions warn" style="padding:8px 14px;margin:10px 0;"><b>Part 1: questions you skipped or did not answer.</b> Choose an answer for each question. You have 1 minute per question and cannot go back.</div>` : ''}
+      ${i===0 ? `<div class="instructions warn" style="padding:8px 14px;margin:10px 0;"><b>Part 1: questions you skipped or did not answer.</b> 1 minute per question; you cannot go back.</div>` : ''}
       <h2 class="part-title">${q.part}</h2>
       <p class="qcounter">Part 1 &middot; Question ${i+1} of ${nA}</p>
       <div class="card" data-qid="${qid}">
@@ -2324,8 +2341,44 @@ function renderStage3(){
       <div class="pagernav"><span></span><button type="button" onclick="stage3ANext(${i})">${i<nA-1 ? 'Next &rarr;' : 'Continue to Part 2 &rarr;'}</button></div>
     </div>`;
   }).join('');
+  const confIntro = `<div class="qpage${nA===0?' active':''}" data-stage="stage3" data-page="${nA}" data-nocalc>
+    <div class="instructions">
+      <b>Part 2: Confidence</b>
+      <ul style="margin:8px 0 8px 18px;padding:0;">
+        <li>You will now see all ${nB} questions from the test again, with your answers. Your answers are final and can no longer be changed.</li>
+        <li>For each question, tell us how sure you are that your answer is correct, from 0 to 100 percent.</li>
+        <li>You have <b>3 minutes in total</b> for all ${nB} questions. The red timer at the top right shows the time left; it starts when you click &ldquo;Begin Part 2&rdquo;. When time runs out, this task is submitted automatically.</li>
+      </ul>
+      <b>How the confidence answer is paid (up to Rs. ${STAGE3_WIN_AMOUNT}).</b> At the end, the computer picks <b>one question at random</b> and a robot whose accuracy is a random number from 0 to 100 percent.
+      <ul style="margin:8px 0 8px 18px;padding:0;">
+        <li>If the robot&rsquo;s accuracy is <b>higher</b> than the confidence you gave, the robot answers for you: you win Rs. ${STAGE3_WIN_AMOUNT} with a chance equal to the robot&rsquo;s accuracy.</li>
+        <li>Otherwise, your own answer counts: you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
+      </ul>
+      If the randomly picked question has no confidence (or no answer), the confidence payment is Rs. 0. <b>Your best strategy is simply to give your honest confidence on every question.</b>
+    </div>
+    <div class="card">
+      <div class="qtext"><b>Example</b></div>
+      You think your answer is 70% likely to be correct, so you enter <b>70</b>.
+      <ul style="margin:8px 0 8px 18px;padding:0;">
+        <li>Robot accuracy <b>85%</b> (higher than 70): the robot answers, and you win Rs. ${STAGE3_WIN_AMOUNT} with an 85% chance.</li>
+        <li>Robot accuracy <b>40%</b> (not higher than 70): your own answer counts, and you win Rs. ${STAGE3_WIN_AMOUNT} if it is correct.</li>
+      </ul>
+    </div>
+    <div class="card" data-qid="s3prac">
+      <div class="qtext"><b>Practice report</b> (not paid)<br>${S3_PRACTICE.text}</div>
+      <div class="opts">${S3_PRACTICE.opts.map((o,oi)=>`<label><input type="radio" name="s3prac" onchange="selectOpt('s3prac',${oi})"><span>${['A','B','C','D'][oi]}. ${o}</span></label>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div class="qtext">How confident are you (0 to 100 percent) that the answer you selected above is correct?</div>
+      <input type="number" id="s3pracConf" min="0" max="100" step="1" style="width:110px;display:inline-block;"> %
+      <div style="margin-top:12px;"><button type="button" class="secondary" onclick="checkStage3Practice()">Check my practice report</button></div>
+      <div id="s3pracFeedback" class="instructions" style="display:none;margin-top:12px;"></div>
+    </div>
+    <div class="flag" id="s3pracFlag" style="display:none;"></div>
+    <div class="pagernav"><span></span><button type="button" onclick="beginStage3Part2()">Begin Part 2 &rarr;</button></div>
+  </div>`;
   const partB = STAGE3_LIST.map((q,j)=>{
-    const idx = nA + j;
+    const idx = nA + 1 + j;
     const st = stage2StatusFor(q);
     const open = st.status !== 'answered';
     const qid = q.id + '_s3';
@@ -2336,8 +2389,7 @@ function renderStage3(){
     const cardAttr = open ? `data-logqid="${qid}" data-s3b="${q.id}"` : `data-qid="${qid}" data-answered="${st.chosen}"`;
     const prevBtn = j>0 ? `<button type="button" class="secondary" onclick="showStagePage('stage3',${idx-1})">&larr; Previous</button>` : `<span></span>`;
     const nextBtn = j<nB-1 ? `<button type="button" onclick="stage3BNext(${j})">Next &rarr;</button>` : `<button type="button" onclick="finishStage3()">Submit</button>`;
-    return `<div class="qpage${(nA===0 && j===0)?' active':''}" data-stage="stage3" data-page="${idx}">
-      ${j===0 ? `<div class="instructions" style="padding:8px 14px;margin:10px 0;"><b>Part 2: confidence.</b> Your answers are now final. For each question, enter how sure you are that the answer shown is correct. You have 3 minutes in total for all ${nB} questions.</div>` : ''}
+    return `<div class="qpage" data-stage="stage3" data-page="${idx}">
       <h2 class="part-title">${q.part}</h2>
       <p class="qcounter">Part 2 &middot; Question ${j+1} of ${nB}</p>
       <div class="card" ${cardAttr}>
@@ -2353,7 +2405,7 @@ function renderStage3(){
       <div class="pagernav">${prevBtn}${nextBtn}</div>
     </div>`;
   }).join('');
-  document.getElementById('stage3Container').innerHTML = partA + partB;
+  document.getElementById('stage3Container').innerHTML = partA + confIntro + partB;
   stagePageIndex.stage3 = 0;
 }
 // Answer given in Part 1 (null if none), read from its card.
@@ -2394,7 +2446,7 @@ function stage3AdvanceFromA(i, timedOut){
   r.seconds = r.startedAt ? Math.round((Date.parse(r.endedAt) - Date.parse(r.startedAt))/100)/10 : null;
   stage3Live().reattempt[q.id] = r;
   if(i + 1 < STAGE3_OPEN.length){ showStagePage('stage3', i+1); startReattemptTimer(i+1); }
-  else { showStagePage('stage3', STAGE3_OPEN.length); startStage3PartB(); }
+  else { stopTimer(); paintStage3PartB(); showStagePage('stage3', STAGE3_OPEN.length); }
 }
 function stage3ATimeUp(i){ stage3AdvanceFromA(i, true); }
 // (read-only hooks used for testing)
@@ -2417,14 +2469,14 @@ window.stage3BNext = function(j){
   const flag = document.getElementById('s3bflag_'+j);
   if(msg){ flag.textContent = msg; flag.style.display = 'block'; return; }
   flag.style.display = 'none';
-  showStagePage('stage3', STAGE3_OPEN.length + j + 1);
+  showStagePage('stage3', STAGE3_OPEN.length + j + 2);
 };
 window.finishStage3 = function(auto){
   if(!auto){
     for(let j=0;j<STAGE3_LIST.length;j++){
       const msg = stage3ConfProblem(j);
       if(msg){
-        showStagePage('stage3', STAGE3_OPEN.length + j);
+        showStagePage('stage3', STAGE3_OPEN.length + 1 + j);
         const flag = document.getElementById('s3bflag_'+j);
         flag.textContent = msg; flag.style.display = 'block';
         return;
@@ -2579,7 +2631,7 @@ const SEC_BNT = sidx;
 addSection(sidx, `
   <span data-calc hidden></span>
   <h1 class="sec-title">Block 4 &middot; Additional Questions</h1>
-  ${renderPagedMCQ('bnt', BNT_QUESTIONS.map((q,i)=>Object.assign({}, q, {num:i+1})), {allowSkip:false, noNav:true}, 'finishBNT', 'Continue', `
+  ${renderPagedMCQ('bnt', BNT_QUESTIONS.map((q,i)=>Object.assign({}, q, {num:i+1})), {allowSkip:false, noNav:true, extraOnEveryPage:true}, 'finishBNT', 'Continue', `
   <div class="instructions">Please answer the following four questions. Each question appears on its own page, and all four must be answered. You earn <b>Rs. ${BNT_PAY}</b> for each correct answer; an incorrect answer earns nothing and costs nothing. You may use the on-screen calculator.</div>`)}
   <div class="flag" id="bntFlag" style="display:none;"></div>
 `);
@@ -2660,12 +2712,9 @@ addSection(sidx, `
     <div class="qtext">2. Gender</div>
     <div class="opts">${['Male','Female','Non-binary or third gender','Prefer not to say'].map(x=>`<label><input type="radio" name="d_gender" value="${x}"><span>${x}</span></label>`).join('')}</div>
   </div>
-  <div class="card"><div class="qtext">3. Programme of study</div><input type="text" id="d_programme"></div>
-  <div class="card">
-    <div class="qtext">4. Year of study</div>
-    <div class="opts">${['First year','Second year','Third year','Fourth year or above'].map(x=>`<label><input type="radio" name="d_year" value="${x}"><span>${x}</span></label>`).join('')}</div>
-  </div>
-  <div class="card"><div class="qtext">5. University / Institution</div><input type="text" id="d_univ"></div>
+  <div class="card"><div class="qtext">3. Programme of study</div><select id="d_programme" class="ddsel"><option value="">Select…</option><option value="PGDM">PGDM</option><option value="PGDM-HRM">PGDM-HRM</option><option value="PGDM-BA">PGDM-BA</option></select></div>
+  <div class="card"><div class="qtext">4. Section</div><select id="d_section" class="ddsel"><option value="">Select…</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="Only one section">Only one section</option></select></div>
+  <div class="card"><div class="qtext">5. Year of study</div><select id="d_year" class="ddsel"><option value="">Select…</option><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option></select></div>
   <div class="card">
     <div class="qtext">6. Your prior degree</div>
     <div class="opts">
@@ -2711,8 +2760,8 @@ window.finishDemographics = function(){
   if(txt('d_age')==='' || !Number.isInteger(age) || age<20 || age>55) missing.push('1');
   if(!v('input[name=d_gender]:checked')) missing.push('2');
   if(!txt('d_programme')) missing.push('3');
-  if(!v('input[name=d_year]:checked')) missing.push('4');
-  if(!txt('d_univ')) missing.push('5');
+  if(!txt('d_section')) missing.push('4');
+  if(!txt('d_year')) missing.push('5');
   const pd = v('input[name=d_priordegree]:checked');
   if(!pd || (pd==='Other' && !txt('d_priordegree_other'))) missing.push('6');
   if(!v('input[name=d_mothered]:checked')) missing.push('7');
@@ -2730,8 +2779,8 @@ window.finishDemographics = function(){
     age: document.getElementById('d_age').value,
     gender: (document.querySelector('input[name=d_gender]:checked')||{}).value || null,
     programme: document.getElementById('d_programme').value,
-    yearOfStudy: (document.querySelector('input[name=d_year]:checked')||{}).value || null,
-    university: document.getElementById('d_univ').value,
+    section: document.getElementById('d_section').value,
+    yearOfStudy: document.getElementById('d_year').value,
     priorDegree: (document.querySelector('input[name=d_priordegree]:checked')||{}).value || null,
     priorDegreeOther: document.getElementById('d_priordegree_other').value,
     motherEd: (document.querySelector('input[name=d_mothered]:checked')||{}).value || null,
@@ -3101,6 +3150,7 @@ window.updateCalculatorVisibility = function (section) {
    Checked every time the visible question page changes. */
 let calcSectionAllowed = false;
 function isVerbalPage(page){
+  if(page && page.hasAttribute('data-nocalc')) return true;   // e.g. the Review Task Part 2 instruction page
   const pt = page && page.querySelector('.part-title');
   return !!pt && /verbal/i.test(pt.textContent);
 }
